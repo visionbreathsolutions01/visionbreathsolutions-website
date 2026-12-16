@@ -1,0 +1,8 @@
+node_modules/
+dist/
+service-account.json
+vbs-website-backend-privatekey.json
+*-privatekey.json
+.env
+*.log
+*.tsbuildinfo

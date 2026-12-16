@@ -1,0 +1,11 @@
+# http://www.robotstxt.org/robotstxt.html
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+
+# Host
+Host: https://www.visionbreathsolutions.com/
+
+# Sitemaps
+Sitemap: https://www.visionbreathsolutions.com/sitemap.xml
