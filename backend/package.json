@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "NestJS + Prisma + MySQL 8 backend for Vision Breath Solutions Pvt. Ltd. Business Management Portal",
   "private": true,
+  "engines": {
+    "node": ">=20 <23"
+  },
   "scripts": {
     "build": "nest build",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
