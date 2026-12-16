@@ -14,7 +14,7 @@ async function bootstrap() {
   app.use(helmet());
   app.use(cookieParser());
 
-  const corsOrigins = String(config.get('CORS_ORIGINS') || 'http://localhost:3000')
+  const corsOrigins = String(config.get('CORS_ORIGINS') || config.get('CORS_ORIGIN') || 'http://localhost:3000')
     .split(',')
     .map((o) => o.trim())
     .filter(Boolean);

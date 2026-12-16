@@ -36,7 +36,7 @@ export class SessionAuthGuard implements CanActivate {
 
     const origin = req.headers['origin'];
     if (typeof origin === 'string' && origin.length > 0) {
-      const allowed = String(this.config.get('CORS_ORIGINS') || 'http://localhost:3000')
+      const allowed = String(this.config.get('CORS_ORIGINS') || this.config.get('CORS_ORIGIN') || 'http://localhost:3000')
         .split(',')
         .map((o) => o.trim())
         .filter(Boolean);
