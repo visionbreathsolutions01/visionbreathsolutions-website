@@ -6,7 +6,7 @@ import SectionHead from "./ui/SectionHead";
 import ProjectCover from "./ui/ProjectCover";
 import { work } from "../lib/content";
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 
 /**
  * Real projects only. The portfolio is small, so it is presented at full width

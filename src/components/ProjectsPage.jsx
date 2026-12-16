@@ -9,7 +9,7 @@ import ProjectCover from "./ui/ProjectCover";
 import { company, work, services } from "../lib/content";
 
 const DOMAIN = "https://www.visionbreathsolutions.com";
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 
 /**
  * The portfolio is short and we do not pad it. A large, honest presentation of

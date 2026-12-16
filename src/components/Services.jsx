@@ -25,7 +25,11 @@ const Services = () => {
   const [items, setItems] = useState(staticServices);
 
   useEffect(() => {
-    const apiBase = import.meta.env.VITE_API_URL || "/api/v1";
+    const apiBase = (
+      import.meta.env.VITE_API_BASE_URL ||
+      import.meta.env.VITE_API_URL ||
+      "/api/v1"
+    ).replace(/\/$/, "");
     fetch(`${apiBase}/public/services`)
       .then((r) => (r.ok ? r.json() : null))
       .then((rows) => {
