@@ -23,6 +23,9 @@ export class DashboardService {
       user.roleCode === 'SUPER_ADMIN' || user.permissions.includes('dashboard.financials');
     const canSeeAllProjects =
       user.roleCode === 'SUPER_ADMIN' || user.permissions.includes('projects.read_all');
+    const canSeeAmc = user.roleCode === 'SUPER_ADMIN' || user.permissions.includes('amc.read');
+    const canSeeActivities =
+      user.roleCode === 'SUPER_ADMIN' || user.permissions.includes('activity.read');
 
     const { start, end, label } = resolveDateRange(preset, from, to);
     const db = this.firebase.db;
@@ -297,13 +300,15 @@ export class DashboardService {
       )
       .slice(0, 6);
 
-    const upcomingAmcRenewals = amcContracts
-      .filter(
-        (a) =>
-          ['EXPIRING_SOON', 'PAYMENT_DUE', 'OVERDUE', 'ACTIVE'].includes(String(a.status)) &&
-          toDate(a.endDate) <= in30Days,
-      )
-      .slice(0, 6);
+    const upcomingAmcRenewals = canSeeAmc
+      ? amcContracts
+          .filter(
+            (a) =>
+              ['EXPIRING_SOON', 'PAYMENT_DUE', 'OVERDUE', 'ACTIVE'].includes(String(a.status)) &&
+              toDate(a.endDate) <= in30Days,
+          )
+          .slice(0, 6)
+      : [];
 
     const recentTransactions = canSeeFinancials
       ? [
@@ -339,14 +344,16 @@ export class DashboardService {
       .sort((a, b) => toDate(b.updatedAt).getTime() - toDate(a.updatedAt).getTime())
       .slice(0, 5);
 
-    const recentActivities = recentActivitiesSnap.docs.map((d) => {
-      const ad = serializeDoc(d.data());
-      return {
-        id: d.id,
-        ...ad,
-        user: ad.userId ? { name: userMap.get(Number(ad.userId)) || ad.userName || 'User' } : null,
-      };
-    });
+    const recentActivities = canSeeActivities
+      ? recentActivitiesSnap.docs.map((d) => {
+          const ad = serializeDoc(d.data());
+          return {
+            id: d.id,
+            ...ad,
+            user: ad.userId ? { name: userMap.get(Number(ad.userId)) || ad.userName || 'User' } : null,
+          };
+        })
+      : [];
 
     return {
       range: { preset, label, timezone: 'Asia/Kolkata', currency: 'INR' },
@@ -389,10 +396,12 @@ export class DashboardService {
         clientAcquisition: Array.from(clientAcqMap.entries())
           .sort(([a], [b]) => a.localeCompare(b))
           .map(([month, count]) => ({ month, count })),
-        amcRenewalOverview: Array.from(amcStatusCounts.entries()).map(([status, count]) => ({
-          status,
-          count,
-        })),
+        amcRenewalOverview: canSeeAmc
+          ? Array.from(amcStatusCounts.entries()).map(([status, count]) => ({
+              status,
+              count,
+            }))
+          : [],
         expenseBreakdown: Array.from(expenseByCatPaise.entries()).map(([category, p]) => ({
           category,
           amount: paiseToRupees(p),

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Download, Plus, RotateCcw, Search } from "lucide-react";
 import { api } from "../lib/api";
-import { DATE_PRESETS, formatDateIst, formatInr } from "../lib/format";
+import { DATE_PRESETS, formatDateIst, formatInr, formatInrInput, parseInrInput } from "../lib/format";
 import { useAuth } from "../context/AuthContext";
 import {
   EmptyState,
@@ -96,7 +96,7 @@ const PaymentsPage = () => {
         clientId: Number(form.clientId),
         projectId: form.projectId ? Number(form.projectId) : undefined,
         invoiceId: form.invoiceId ? Number(form.invoiceId) : undefined,
-        amount: Number(form.amount),
+        amount: parseInrInput(form.amount),
         paymentDate: form.paymentDate,
         paymentMethod: form.paymentMethod,
         transactionRef: form.transactionRef || undefined,
@@ -145,25 +145,25 @@ const PaymentsPage = () => {
         title="Payments & Receivables"
         subtitle="Balances are computed strictly from recorded non-reversed transactions. Historical payments cannot be silently edited."
         actions={
-          <>
+          <div className="flex w-full sm:w-auto flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => api.download(`/payments/export?preset=${preset}`, "vbs-payments.csv")}
-              className="btn-outline text-xs"
+              className="btn-outline flex-1 sm:flex-initial justify-center text-xs"
             >
               <Download size={14} /> Export CSV
             </button>
             {canWrite && (
-              <button type="button" onClick={() => { setFormErr(""); setModalOpen(true); }} className="btn-accent text-xs">
+              <button type="button" onClick={() => { setFormErr(""); setModalOpen(true); }} className="btn-accent flex-1 sm:flex-initial justify-center text-xs">
                 <Plus size={14} /> Record Payment
               </button>
             )}
-          </>
+          </div>
         }
       />
 
       {receivables && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-4">
           <StatCard label="Filtered Net Collected" value={formatInr(netCollected)} accent="success" />
           <StatCard label="Total Contracted (All)" value={formatInr(receivables.totalContracted)} />
           <StatCard label="Total Collected (Projects)" value={formatInr(receivables.totalCollected)} />
@@ -194,7 +194,7 @@ const PaymentsPage = () => {
 
       {tab === "ledger" ? (
         <>
-          <div className="portal-card p-4 grid gap-3 sm:grid-cols-3">
+          <div className="portal-card p-3 sm:p-4 grid gap-3 grid-cols-1 sm:grid-cols-3">
             <div className="relative">
               <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-500" />
               <input
@@ -223,56 +223,104 @@ const PaymentsPage = () => {
           ) : payments.length === 0 ? (
             <EmptyState title="No payments recorded" description="Record a client payment to track collections and balances." />
           ) : (
-            <div className="portal-table-wrap">
-              <table className="portal-table">
-                <thead>
-                  <tr>
-                    <th>Payment ID</th>
-                    <th>Type</th>
-                    <th>Date</th>
-                    <th>Client & Project</th>
-                    <th>Invoice</th>
-                    <th>Method / Ref</th>
-                    <th>Amount</th>
-                    <th>Status</th>
-                    <th className="text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {payments.map((p) => (
-                    <tr key={p.id}>
-                      <td className="font-mono text-xs text-brand-300">{p.paymentCode}</td>
-                      <td className="font-mono text-xs">{p.entryType}</td>
-                      <td className="text-xs">{formatDateIst(p.paymentDate)}</td>
-                      <td>
-                        <p className="font-medium text-white text-xs">{p.client?.name}</p>
-                        <p className="text-xs text-ink-400">{p.project?.title || "—"}</p>
-                      </td>
-                      <td className="font-mono text-xs">{p.invoice?.invoiceNumber || "—"}</td>
-                      <td className="text-xs">
-                        <span>{p.paymentMethod}</span>
-                        {p.transactionRef && <p className="font-mono text-[0.7rem] text-ink-400">{p.transactionRef}</p>}
-                      </td>
-                      <td className={`font-mono text-xs tabular-nums ${p.entryType === "REVERSAL" ? "text-red-300" : "text-emerald-300"}`}>
-                        {p.entryType === "REVERSAL" ? "-" : ""}{formatInr(p.amount)}
-                      </td>
-                      <td><StatusBadge value={p.status} /></td>
-                      <td className="text-right">
-                        {canWrite && p.entryType === "PAYMENT" && p.status !== "REVERSED" && (
-                          <button
-                            type="button"
-                            onClick={() => { setRevTarget(p); setRevReason(""); setFormErr(""); }}
-                            className="btn-outline !py-1 !px-2 text-xs text-red-300 border-red-500/30 hover:bg-red-500/10"
-                          >
-                            <RotateCcw size={12} /> Reverse
-                          </button>
-                        )}
-                      </td>
+            <>
+              <div className="space-y-3 md:hidden">
+                {payments.map((p) => (
+                  <div key={p.id} className="portal-card p-4 space-y-2.5 text-xs">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="font-mono text-brand-300">{p.paymentCode}</span>
+                        <p className="mt-0.5 font-medium text-white break-words">{p.client?.name}</p>
+                        <p className="text-ink-400 break-words">{p.project?.title || "—"}</p>
+                      </div>
+                      <StatusBadge value={p.status} />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 border-t border-ink-800 pt-2.5">
+                      <div>
+                        <p className="font-mono text-[0.65rem] uppercase text-ink-400">Amount</p>
+                        <p className={`font-mono font-medium tabular-nums ${p.entryType === "REVERSAL" ? "text-red-300" : "text-emerald-300"}`}>
+                          {p.entryType === "REVERSAL" ? "-" : ""}{formatInr(p.amount)}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="font-mono text-[0.65rem] uppercase text-ink-400">Date</p>
+                        <p className="text-ink-200">{formatDateIst(p.paymentDate)}</p>
+                      </div>
+                      <div>
+                        <p className="font-mono text-[0.65rem] uppercase text-ink-400">Method / Ref</p>
+                        <p className="text-ink-200 break-all">{p.paymentMethod}{p.transactionRef ? ` · ${p.transactionRef}` : ""}</p>
+                      </div>
+                      <div>
+                        <p className="font-mono text-[0.65rem] uppercase text-ink-400">Invoice</p>
+                        <p className="font-mono text-ink-200">{p.invoice?.invoiceNumber || "—"}</p>
+                      </div>
+                    </div>
+                    {canWrite && p.entryType === "PAYMENT" && p.status !== "REVERSED" && (
+                      <div className="border-t border-ink-800 pt-2.5">
+                        <button
+                          type="button"
+                          onClick={() => { setRevTarget(p); setRevReason(""); setFormErr(""); }}
+                          className="btn-outline w-full justify-center !py-2 text-xs text-red-300 border-red-500/30 hover:bg-red-500/10"
+                        >
+                          <RotateCcw size={12} /> Reverse Payment
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              <div className="hidden md:block portal-table-wrap">
+                <table className="portal-table">
+                  <thead>
+                    <tr>
+                      <th>Payment ID</th>
+                      <th>Type</th>
+                      <th>Date</th>
+                      <th>Client & Project</th>
+                      <th>Invoice</th>
+                      <th>Method / Ref</th>
+                      <th>Amount</th>
+                      <th>Status</th>
+                      <th className="text-right">Action</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {payments.map((p) => (
+                      <tr key={p.id}>
+                        <td className="font-mono text-xs text-brand-300">{p.paymentCode}</td>
+                        <td className="font-mono text-xs">{p.entryType}</td>
+                        <td className="text-xs">{formatDateIst(p.paymentDate)}</td>
+                        <td>
+                          <p className="font-medium text-white text-xs">{p.client?.name}</p>
+                          <p className="text-xs text-ink-400">{p.project?.title || "—"}</p>
+                        </td>
+                        <td className="font-mono text-xs">{p.invoice?.invoiceNumber || "—"}</td>
+                        <td className="text-xs">
+                          <span>{p.paymentMethod}</span>
+                          {p.transactionRef && <p className="font-mono text-[0.7rem] text-ink-400">{p.transactionRef}</p>}
+                        </td>
+                        <td className={`font-mono text-xs tabular-nums ${p.entryType === "REVERSAL" ? "text-red-300" : "text-emerald-300"}`}>
+                          {p.entryType === "REVERSAL" ? "-" : ""}{formatInr(p.amount)}
+                        </td>
+                        <td><StatusBadge value={p.status} /></td>
+                        <td className="text-right">
+                          {canWrite && p.entryType === "PAYMENT" && p.status !== "REVERSED" && (
+                            <button
+                              type="button"
+                              onClick={() => { setRevTarget(p); setRevReason(""); setFormErr(""); }}
+                              className="btn-outline !py-1.5 !px-2.5 text-xs text-red-300 border-red-500/30 hover:bg-red-500/10"
+                            >
+                              <RotateCcw size={12} /> Reverse
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </>
       ) : (
@@ -328,7 +376,7 @@ const PaymentsPage = () => {
           </div>
           <div>
             <label className="portal-label">Amount (INR) *</label>
-            <input type="number" step="0.01" min="1" required className="portal-input" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
+            <input type="text" inputMode="decimal" required className="portal-input" value={form.amount} onChange={(e) => setForm({ ...form, amount: formatInrInput(e.target.value) })} placeholder="e.g. 30,000" />
           </div>
           <div>
             <label className="portal-label">Payment Date *</label>
@@ -348,9 +396,9 @@ const PaymentsPage = () => {
             <label className="portal-label">Notes</label>
             <textarea rows={2} className="portal-input" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
           </div>
-          <div className="sm:col-span-2 flex justify-end gap-2">
-            <button type="button" onClick={() => setModalOpen(false)} className="btn-outline">Cancel</button>
-            <button type="submit" disabled={saving} className="btn-accent">{saving ? "Recording..." : "Record Payment"}</button>
+          <div className="sm:col-span-2 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+            <button type="button" onClick={() => setModalOpen(false)} className="btn-outline w-full sm:w-auto justify-center">Cancel</button>
+            <button type="submit" disabled={saving} className="btn-accent w-full sm:w-auto justify-center">{saving ? "Recording..." : "Record Payment"}</button>
           </div>
         </form>
       </Modal>
@@ -365,9 +413,9 @@ const PaymentsPage = () => {
             <label className="portal-label">Reversal Reason *</label>
             <textarea required rows={3} className="portal-input" value={revReason} onChange={(e) => setRevReason(e.target.value)} placeholder="e.g. Cheque bounced / duplicate entry" />
           </div>
-          <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setRevTarget(null)} className="btn-outline">Cancel</button>
-            <button type="submit" disabled={saving} className="btn bg-red-600 text-white hover:bg-red-700">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+            <button type="button" onClick={() => setRevTarget(null)} className="btn-outline w-full sm:w-auto justify-center">Cancel</button>
+            <button type="submit" disabled={saving} className="btn w-full sm:w-auto justify-center bg-red-600 text-white hover:bg-red-700">
               {saving ? "Reversing..." : "Issue Reversal"}
             </button>
           </div>

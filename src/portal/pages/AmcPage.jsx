@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { BellRing, CreditCard, Plus, Search } from "lucide-react";
 import { api } from "../lib/api";
-import { formatDateIst, formatInr } from "../lib/format";
+import { formatDateIst, formatInr, formatInrInput, parseInrInput } from "../lib/format";
 import { useAuth } from "../context/AuthContext";
 import {
   EmptyState,
@@ -90,7 +90,7 @@ const AmcPage = () => {
         serviceDescription: form.serviceDescription,
         startDate: form.startDate,
         endDate: form.endDate,
-        amount: Number(form.amount),
+        amount: parseInrInput(form.amount),
         billingFrequency: form.billingFrequency,
         nextDueDate: form.nextDueDate || undefined,
         paymentTerms: form.paymentTerms || undefined,
@@ -111,7 +111,7 @@ const AmcPage = () => {
     setFormErr("");
     try {
       await api.post(`/amc/${payTarget.id}/payments`, {
-        amount: Number(payForm.amount),
+        amount: parseInrInput(payForm.amount),
         paymentDate: payForm.paymentDate,
         paymentMethod: payForm.paymentMethod,
         transactionRef: payForm.transactionRef || undefined,
@@ -139,19 +139,19 @@ const AmcPage = () => {
         subtitle="Annual & recurring maintenance contracts with separate payment ledger and 30/15/7/0-day renewal reminders."
         actions={
           canWrite && (
-            <>
-              <button type="button" onClick={runReminderCheck} className="btn-outline text-xs">
+            <div className="flex w-full sm:w-auto flex-wrap items-center gap-2">
+              <button type="button" onClick={runReminderCheck} className="btn-outline flex-1 sm:flex-initial justify-center text-xs">
                 <BellRing size={14} /> Evaluate Reminders
               </button>
-              <button type="button" onClick={() => { setFormErr(""); setCreateOpen(true); }} className="btn-accent text-xs">
+              <button type="button" onClick={() => { setFormErr(""); setCreateOpen(true); }} className="btn-accent flex-1 sm:flex-initial justify-center text-xs">
                 <Plus size={14} /> New AMC Contract
               </button>
-            </>
+            </div>
           )
         }
       />
 
-      <div className="portal-card p-4 grid gap-3 sm:grid-cols-2">
+      <div className="portal-card p-3 sm:p-4 grid gap-3 grid-cols-1 sm:grid-cols-2">
         <div className="relative">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-500" />
           <input
@@ -174,64 +174,121 @@ const AmcPage = () => {
       ) : contracts.length === 0 ? (
         <EmptyState title="No AMC contracts yet" description="Create an AMC contract to track maintenance renewals and collections." />
       ) : (
-        <div className="portal-table-wrap">
-          <table className="portal-table">
-            <thead>
-              <tr>
-                <th>AMC ID</th>
-                <th>Client & Scope</th>
-                <th>Frequency</th>
-                <th>Period</th>
-                <th>Amount</th>
-                <th>Next Due</th>
-                <th>Payments</th>
-                <th>Status</th>
-                <th className="text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {contracts.map((a) => (
-                <tr key={a.id}>
-                  <td className="font-mono text-xs text-brand-300">{a.amcCode}</td>
-                  <td>
-                    <p className="text-xs font-medium text-white">{a.client?.name}</p>
-                    <p className="text-xs text-ink-400 truncate max-w-xs">{a.serviceDescription}</p>
-                  </td>
-                  <td className="text-xs">{a.billingFrequency.replace(/_/g, " ")}</td>
-                  <td className="text-xs">{formatDateIst(a.startDate)} – {formatDateIst(a.endDate)}</td>
-                  <td className="font-mono text-xs tabular-nums">{formatInr(a.amount)}</td>
-                  <td className="text-xs">{formatDateIst(a.nextDueDate)}</td>
-                  <td className="font-mono text-xs text-emerald-300">
-                    {a.amcPayments?.length || 0} ({formatInr((a.amcPayments || []).reduce((acc, p) => acc + Number(p.amount), 0))})
-                  </td>
-                  <td><StatusBadge value={a.status} /></td>
-                  <td className="text-right">
-                    {canWrite && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPayTarget(a);
-                          setPayForm({
-                            amount: String(a.amount),
-                            paymentDate: new Date().toISOString().slice(0, 10),
-                            paymentMethod: "BANK_TRANSFER",
-                            transactionRef: "",
-                            nextDueDate: "",
-                            notes: "",
-                          });
-                          setFormErr("");
-                        }}
-                        className="btn-outline !py-1 !px-2 text-xs"
-                      >
-                        <CreditCard size={12} /> Pay
-                      </button>
-                    )}
-                  </td>
+        <>
+          <div className="space-y-3 md:hidden">
+            {contracts.map((a) => (
+              <div key={a.id} className="portal-card p-4 space-y-2.5 text-xs">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="font-mono text-brand-300">{a.amcCode}</span>
+                    <p className="mt-0.5 font-medium text-white break-words">{a.client?.name}</p>
+                    <p className="text-ink-400 break-words">{a.serviceDescription}</p>
+                  </div>
+                  <StatusBadge value={a.status} />
+                </div>
+                <div className="grid grid-cols-2 gap-2 border-t border-ink-800 pt-2.5">
+                  <div>
+                    <p className="font-mono text-[0.65rem] uppercase text-ink-400">Amount</p>
+                    <p className="font-mono text-white tabular-nums">{formatInr(a.amount)}</p>
+                  </div>
+                  <div>
+                    <p className="font-mono text-[0.65rem] uppercase text-ink-400">Frequency</p>
+                    <p className="text-ink-200">{a.billingFrequency.replace(/_/g, " ")}</p>
+                  </div>
+                  <div>
+                    <p className="font-mono text-[0.65rem] uppercase text-ink-400">Period</p>
+                    <p className="text-ink-200">{formatDateIst(a.startDate)} – {formatDateIst(a.endDate)}</p>
+                  </div>
+                  <div>
+                    <p className="font-mono text-[0.65rem] uppercase text-ink-400">Next Due</p>
+                    <p className="text-ink-200">{formatDateIst(a.nextDueDate)}</p>
+                  </div>
+                </div>
+                {canWrite && (
+                  <div className="border-t border-ink-800 pt-2.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPayTarget(a);
+                        setPayForm({
+                          amount: String(a.amount),
+                          paymentDate: new Date().toISOString().slice(0, 10),
+                          paymentMethod: "BANK_TRANSFER",
+                          transactionRef: "",
+                          nextDueDate: "",
+                          notes: "",
+                        });
+                        setFormErr("");
+                      }}
+                      className="btn-outline w-full justify-center !py-2 text-xs"
+                    >
+                      <CreditCard size={12} /> Record AMC Payment
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden md:block portal-table-wrap">
+            <table className="portal-table">
+              <thead>
+                <tr>
+                  <th>AMC ID</th>
+                  <th>Client & Scope</th>
+                  <th>Frequency</th>
+                  <th>Period</th>
+                  <th>Amount</th>
+                  <th>Next Due</th>
+                  <th>Payments</th>
+                  <th>Status</th>
+                  <th className="text-right">Action</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {contracts.map((a) => (
+                  <tr key={a.id}>
+                    <td className="font-mono text-xs text-brand-300">{a.amcCode}</td>
+                    <td>
+                      <p className="text-xs font-medium text-white">{a.client?.name}</p>
+                      <p className="text-xs text-ink-400 truncate max-w-xs">{a.serviceDescription}</p>
+                    </td>
+                    <td className="text-xs">{a.billingFrequency.replace(/_/g, " ")}</td>
+                    <td className="text-xs">{formatDateIst(a.startDate)} – {formatDateIst(a.endDate)}</td>
+                    <td className="font-mono text-xs tabular-nums">{formatInr(a.amount)}</td>
+                    <td className="text-xs">{formatDateIst(a.nextDueDate)}</td>
+                    <td className="font-mono text-xs text-emerald-300">
+                      {a.amcPayments?.length || 0} ({formatInr((a.amcPayments || []).reduce((acc, p) => acc + Number(p.amount), 0))})
+                    </td>
+                    <td><StatusBadge value={a.status} /></td>
+                    <td className="text-right">
+                      {canWrite && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPayTarget(a);
+                            setPayForm({
+                              amount: formatInrInput(a.amount),
+                              paymentDate: new Date().toISOString().slice(0, 10),
+                              paymentMethod: "BANK_TRANSFER",
+                              transactionRef: "",
+                              nextDueDate: "",
+                              notes: "",
+                            });
+                            setFormErr("");
+                          }}
+                          className="btn-outline !py-1.5 !px-2.5 text-xs"
+                        >
+                          <CreditCard size={12} /> Pay
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="Create AMC Contract">
@@ -261,7 +318,7 @@ const AmcPage = () => {
           </div>
           <div>
             <label className="portal-label">Contract Amount (INR) *</label>
-            <input type="number" step="0.01" min="1" required className="portal-input" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
+            <input type="text" inputMode="decimal" required className="portal-input" value={form.amount} onChange={(e) => setForm({ ...form, amount: formatInrInput(e.target.value) })} placeholder="e.g. 30,000" />
           </div>
           <div>
             <label className="portal-label">Start Date *</label>
@@ -295,7 +352,7 @@ const AmcPage = () => {
         <form onSubmit={handleRecordPayment} className="space-y-4">
           <div>
             <label className="portal-label">Amount (INR) *</label>
-            <input type="number" step="0.01" min="1" required className="portal-input" value={payForm.amount} onChange={(e) => setPayForm({ ...payForm, amount: e.target.value })} />
+            <input type="text" inputMode="decimal" required className="portal-input" value={payForm.amount} onChange={(e) => setPayForm({ ...payForm, amount: formatInrInput(e.target.value) })} placeholder="e.g. 30,000" />
           </div>
           <div>
             <label className="portal-label">Payment Date *</label>

@@ -37,8 +37,8 @@ const ReportsPage = () => {
         title="Reports & Analytics"
         subtitle={report?.definitions?.financialYearConvention}
         actions={
-          <>
-            <select value={preset} onChange={(e) => setPreset(e.target.value)} className="portal-input !w-auto">
+          <div className="flex w-full sm:w-auto flex-wrap items-center gap-2">
+            <select value={preset} onChange={(e) => setPreset(e.target.value)} className="portal-input !w-full sm:!w-auto flex-1">
               {DATE_PRESETS.filter((d) => d.value !== "custom").map((d) => (
                 <option key={d.value} value={d.value}>{d.label}</option>
               ))}
@@ -46,11 +46,11 @@ const ReportsPage = () => {
             <button
               type="button"
               onClick={() => api.download(`/reports/export?preset=${preset}`, "vbs-business-report.csv")}
-              className="btn-accent text-xs"
+              className="btn-accent w-full sm:w-auto justify-center text-xs"
             >
               <Download size={14} /> Export CSV
             </button>
-          </>
+          </div>
         }
       />
 
@@ -59,7 +59,7 @@ const ReportsPage = () => {
         <p><strong className="text-white">Operating Result:</strong> {report?.definitions?.netOperatingNote}</p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-4">
         <StatCard label="Project Cash Collected" value={formatInr(h.projectCashCollected)} accent="success" />
         <StatCard label="AMC Cash Collected" value={formatInr(h.amcCashCollected)} />
         <StatCard label="Total Invoiced" value={formatInr(h.totalInvoiced)} />
@@ -70,7 +70,7 @@ const ReportsPage = () => {
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <div className="portal-card p-5">
+        <div className="portal-card p-4 sm:p-5 min-w-0">
           <h2 className="mb-4 font-display text-base font-semibold text-white">Indian Financial Year Summary</h2>
           <div className="portal-table-wrap">
             <table className="portal-table">
@@ -93,7 +93,7 @@ const ReportsPage = () => {
           </div>
         </div>
 
-        <div className="portal-card p-5">
+        <div className="portal-card p-4 sm:p-5 min-w-0">
           <h2 className="mb-4 font-display text-base font-semibold text-white">Performance by Service Category</h2>
           <div className="portal-table-wrap">
             <table className="portal-table">
@@ -112,7 +112,7 @@ const ReportsPage = () => {
           </div>
         </div>
 
-        <div className="portal-card p-5">
+        <div className="portal-card p-4 sm:p-5 min-w-0">
           <h2 className="mb-4 font-display text-base font-semibold text-white">Partner Task Performance</h2>
           <div className="portal-table-wrap">
             <table className="portal-table">
@@ -131,7 +131,7 @@ const ReportsPage = () => {
           </div>
         </div>
 
-        <div className="portal-card p-5">
+        <div className="portal-card p-4 sm:p-5 min-w-0">
           <h2 className="mb-4 font-display text-base font-semibold text-white">Upcoming AMC Renewals (60 Days)</h2>
           <div className="portal-table-wrap">
             <table className="portal-table">

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Plus, Search } from "lucide-react";
 import { api } from "../lib/api";
-import { DATE_PRESETS, formatDateIst, formatInr } from "../lib/format";
+import { DATE_PRESETS, formatDateIst, formatInr, formatInrInput, parseInrInput } from "../lib/format";
 import { useAuth } from "../context/AuthContext";
 import {
   EmptyState,
@@ -75,7 +75,7 @@ const ExpensesPage = () => {
     try {
       await api.post("/expenses", {
         ...form,
-        amount: Number(form.amount),
+        amount: parseInrInput(form.amount),
       });
       setModalOpen(false);
       setForm({
@@ -100,19 +100,19 @@ const ExpensesPage = () => {
         subtitle="Track operational, hosting, subscription, contractor and office expenditure."
         actions={
           canWrite && (
-            <button type="button" onClick={() => setModalOpen(true)} className="btn-accent text-xs">
+            <button type="button" onClick={() => setModalOpen(true)} className="btn-accent w-full sm:w-auto justify-center text-xs">
               <Plus size={14} /> Record Expense
             </button>
           )
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-3">
         <StatCard label="Filtered Expenditure" value={formatInr(totalAmount)} accent="danger" />
         <StatCard label="Recorded Entries" value={items.length} />
       </div>
 
-      <div className="portal-card p-4 grid gap-3 sm:grid-cols-3">
+      <div className="portal-card p-3 sm:p-4 grid gap-3 grid-cols-1 sm:grid-cols-3">
         <div className="relative">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-500" />
           <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search ID, description, vendor..." className="portal-input pl-8" />
@@ -133,26 +133,60 @@ const ExpensesPage = () => {
       ) : items.length === 0 ? (
         <EmptyState title="No expenses recorded" description="Record company expenses to monitor net operating results." />
       ) : (
-        <div className="portal-table-wrap">
-          <table className="portal-table">
-            <thead>
-              <tr><th>Expense ID</th><th>Date</th><th>Category</th><th>Description</th><th>Vendor</th><th>Method</th><th>Amount</th></tr>
-            </thead>
-            <tbody>
-              {items.map((e) => (
-                <tr key={e.id}>
-                  <td className="font-mono text-xs text-brand-300">{e.expenseCode}</td>
-                  <td className="text-xs">{formatDateIst(e.expenseDate)}</td>
-                  <td><StatusBadge value={e.category} /></td>
-                  <td className="text-xs text-white">{e.description}</td>
-                  <td className="text-xs text-ink-300">{e.vendor || "—"}</td>
-                  <td className="text-xs">{e.paymentMethod}</td>
-                  <td className="font-mono text-xs text-red-300 tabular-nums">{formatInr(e.amount)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <>
+          <div className="space-y-3 md:hidden">
+            {items.map((e) => (
+              <div key={e.id} className="portal-card p-4 space-y-2 text-xs">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="font-mono text-brand-300">{e.expenseCode}</span>
+                    <p className="mt-0.5 font-medium text-white break-words">{e.description}</p>
+                  </div>
+                  <StatusBadge value={e.category} />
+                </div>
+                <div className="grid grid-cols-2 gap-2 border-t border-ink-800 pt-2.5">
+                  <div>
+                    <p className="font-mono text-[0.65rem] uppercase text-ink-400">Amount</p>
+                    <p className="font-mono text-red-300 tabular-nums">{formatInr(e.amount)}</p>
+                  </div>
+                  <div>
+                    <p className="font-mono text-[0.65rem] uppercase text-ink-400">Date</p>
+                    <p className="text-ink-200">{formatDateIst(e.expenseDate)}</p>
+                  </div>
+                  <div>
+                    <p className="font-mono text-[0.65rem] uppercase text-ink-400">Vendor</p>
+                    <p className="text-ink-200 break-words">{e.vendor || "—"}</p>
+                  </div>
+                  <div>
+                    <p className="font-mono text-[0.65rem] uppercase text-ink-400">Method</p>
+                    <p className="text-ink-200">{e.paymentMethod}</p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden md:block portal-table-wrap">
+            <table className="portal-table">
+              <thead>
+                <tr><th>Expense ID</th><th>Date</th><th>Category</th><th>Description</th><th>Vendor</th><th>Method</th><th>Amount</th></tr>
+              </thead>
+              <tbody>
+                {items.map((e) => (
+                  <tr key={e.id}>
+                    <td className="font-mono text-xs text-brand-300">{e.expenseCode}</td>
+                    <td className="text-xs">{formatDateIst(e.expenseDate)}</td>
+                    <td><StatusBadge value={e.category} /></td>
+                    <td className="text-xs text-white">{e.description}</td>
+                    <td className="text-xs text-ink-300">{e.vendor || "—"}</td>
+                    <td className="text-xs">{e.paymentMethod}</td>
+                    <td className="font-mono text-xs text-red-300 tabular-nums">{formatInr(e.amount)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Record Company Expense">
@@ -165,7 +199,7 @@ const ExpensesPage = () => {
           </div>
           <div>
             <label className="portal-label">Amount (INR) *</label>
-            <input type="number" step="0.01" min="1" required className="portal-input" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
+            <input type="text" inputMode="decimal" required className="portal-input" value={form.amount} onChange={(e) => setForm({ ...form, amount: formatInrInput(e.target.value) })} placeholder="e.g. 30,000" />
           </div>
           <div>
             <label className="portal-label">Date *</label>
@@ -188,9 +222,9 @@ const ExpensesPage = () => {
             <label className="portal-label">Vendor / Payee</label>
             <input className="portal-input" value={form.vendor} onChange={(e) => setForm({ ...form, vendor: e.target.value })} />
           </div>
-          <div className="sm:col-span-2 flex justify-end gap-2">
-            <button type="button" onClick={() => setModalOpen(false)} className="btn-outline">Cancel</button>
-            <button type="submit" disabled={saving} className="btn-accent">{saving ? "Saving..." : "Record Expense"}</button>
+          <div className="sm:col-span-2 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+            <button type="button" onClick={() => setModalOpen(false)} className="btn-outline w-full sm:w-auto justify-center">Cancel</button>
+            <button type="submit" disabled={saving} className="btn-accent w-full sm:w-auto justify-center">{saving ? "Saving..." : "Record Expense"}</button>
           </div>
         </form>
       </Modal>

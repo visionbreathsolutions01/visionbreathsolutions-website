@@ -179,10 +179,10 @@ const PortalLayout = () => {
                     <NavLink
                       to={item.to}
                       className={({ isActive }) =>
-                        `flex items-center gap-2.5 rounded-md px-3 py-2 text-[0.84375rem] transition-colors ${
+                        `group flex items-center gap-2.5 rounded-md px-3 py-2 text-[0.84375rem] transition-all duration-150 ${
                           isActive
-                            ? "bg-brand-600/20 text-white border border-brand-500/35 font-medium"
-                            : "text-ink-400 hover:bg-ink-900 hover:text-ink-100 border border-transparent"
+                            ? "bg-brand-600/20 text-white border border-brand-500/35 font-medium shadow-sm"
+                            : "text-ink-300 border border-transparent hover:bg-[#27272a] hover:text-white hover:border-[#3f3f46] hover:translate-x-0.5 hover:shadow-sm"
                         }`
                       }
                     >
@@ -224,7 +224,7 @@ const PortalLayout = () => {
             to="/"
             target="_blank"
             rel="noreferrer"
-            className="flex items-center justify-between rounded-md border border-ink-800 bg-ink-900/60 px-3 py-2 text-xs text-ink-300 hover:border-ink-700 hover:text-white"
+            className="portal-public-site-btn flex items-center justify-between rounded-md border border-ink-700 px-3 py-2 text-xs font-medium transition-colors"
           >
             <span>Public Website</span>
             <FileText size={13} />
@@ -249,6 +249,17 @@ const PortalLayout = () => {
               </button>
             </div>
             {renderNav()}
+            <div className="border-t border-ink-800 p-3">
+              <Link
+                to="/"
+                target="_blank"
+                rel="noreferrer"
+                className="portal-public-site-btn flex items-center justify-between rounded-md border border-ink-700 px-3 py-2 text-xs font-medium transition-colors"
+              >
+                <span>Public Website</span>
+                <FileText size={13} />
+              </Link>
+            </div>
           </aside>
         </div>
       )}

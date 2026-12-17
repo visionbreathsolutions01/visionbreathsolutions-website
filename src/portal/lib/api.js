@@ -60,7 +60,7 @@ async function request(path, options = {}) {
     }
     const fallback =
       res.status >= 500 && !text
-        ? "Cannot reach the portal backend API (port 4000). Start the NestJS backend and MySQL database."
+        ? "Cannot reach the portal backend API (port 4000). Start the NestJS Firebase backend."
         : `Request failed (${res.status})`;
     const msg =
       data && typeof data === "object" && "message" in data

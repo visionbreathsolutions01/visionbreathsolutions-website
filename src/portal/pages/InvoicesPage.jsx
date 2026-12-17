@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Download, Plus, Search, Trash2, XCircle } from "lucide-react";
 import { api } from "../lib/api";
-import { formatDateIst, formatInr } from "../lib/format";
+import { formatDateIst, formatInr, formatInrInput, parseInrInput } from "../lib/format";
 import { useAuth } from "../context/AuthContext";
 import {
   ConfirmDialog,
@@ -41,7 +41,7 @@ const InvoicesPage = () => {
     applyTax: false,
     paymentTerms: "",
     notes: "",
-    items: [{ description: "", quantity: 1, unitPrice: 0 }],
+    items: [{ description: "", quantity: 1, unitPrice: "" }],
   });
 
   const load = useCallback(async () => {
@@ -71,7 +71,7 @@ const InvoicesPage = () => {
   }, [load]);
 
   const subtotal = form.items.reduce(
-    (a, i) => a + Number(i.quantity || 0) * Number(i.unitPrice || 0),
+    (a, i) => a + Number(i.quantity || 0) * parseInrInput(i.unitPrice),
     0,
   );
 
@@ -92,7 +92,7 @@ const InvoicesPage = () => {
         items: form.items.map((i) => ({
           description: i.description,
           quantity: Number(i.quantity),
-          unitPrice: Number(i.unitPrice),
+          unitPrice: parseInrInput(i.unitPrice),
         })),
       });
       setModalOpen(false);
@@ -123,14 +123,14 @@ const InvoicesPage = () => {
         subtitle="VBS-branded invoices with PDF export, payment tracking, and optional GST configuration."
         actions={
           canWrite && (
-            <button type="button" onClick={() => { setFormErr(""); setModalOpen(true); }} className="btn-accent text-xs">
+            <button type="button" onClick={() => { setFormErr(""); setModalOpen(true); }} className="btn-accent w-full sm:w-auto justify-center text-xs">
               <Plus size={14} /> Create Invoice
             </button>
           )
         }
       />
 
-      <div className="portal-card p-4 grid gap-3 sm:grid-cols-2">
+      <div className="portal-card p-3 sm:p-4 grid gap-3 grid-cols-1 sm:grid-cols-2">
         <div className="relative">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-500" />
           <input
@@ -153,61 +153,115 @@ const InvoicesPage = () => {
       ) : invoices.length === 0 ? (
         <EmptyState title="No invoices yet" description="Create an invoice to generate a VBS PDF and track receivables." />
       ) : (
-        <div className="portal-table-wrap">
-          <table className="portal-table">
-            <thead>
-              <tr>
-                <th>Invoice #</th>
-                <th>Client & Project</th>
-                <th>Issued</th>
-                <th>Due</th>
-                <th>Total</th>
-                <th>Paid</th>
-                <th>Balance</th>
-                <th>Status</th>
-                <th className="text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {invoices.map((inv) => (
-                <tr key={inv.id}>
-                  <td className="font-mono text-xs text-brand-300">{inv.invoiceNumber}</td>
-                  <td>
-                    <p className="text-xs font-medium text-white">{inv.client?.name}</p>
-                    <p className="text-xs text-ink-400">{inv.project?.title || inv.serviceSummary || "—"}</p>
-                  </td>
-                  <td className="text-xs">{formatDateIst(inv.invoiceDate)}</td>
-                  <td className="text-xs">{formatDateIst(inv.dueDate)}</td>
-                  <td className="font-mono text-xs tabular-nums">{formatInr(inv.totalAmount)}</td>
-                  <td className="font-mono text-xs text-emerald-300 tabular-nums">{formatInr(inv.amountPaid)}</td>
-                  <td className="font-mono text-xs text-amber-300 tabular-nums">{formatInr(inv.balanceDue)}</td>
-                  <td><StatusBadge value={inv.status} /></td>
-                  <td className="text-right">
-                    <div className="inline-flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => api.download(`/invoices/${inv.id}/pdf`, `${inv.invoiceNumber}.pdf`)}
-                        className="btn-outline !py-1 !px-2 text-xs"
-                      >
-                        <Download size={12} /> PDF
-                      </button>
-                      {canWrite && inv.status !== "CANCELLED" && Number(inv.amountPaid) === 0 && (
+        <>
+          <div className="space-y-3 md:hidden">
+            {invoices.map((inv) => (
+              <div key={inv.id} className="portal-card p-4 space-y-2.5 text-xs">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="font-mono text-brand-300">{inv.invoiceNumber}</span>
+                    <p className="mt-0.5 font-medium text-white break-words">{inv.client?.name}</p>
+                    <p className="text-ink-400 break-words">{inv.project?.title || inv.serviceSummary || "—"}</p>
+                  </div>
+                  <StatusBadge value={inv.status} />
+                </div>
+                <div className="grid grid-cols-2 gap-2 border-t border-ink-800 pt-2.5">
+                  <div>
+                    <p className="font-mono text-[0.65rem] uppercase text-ink-400">Issued / Due</p>
+                    <p className="text-ink-200">{formatDateIst(inv.invoiceDate)} · {formatDateIst(inv.dueDate)}</p>
+                  </div>
+                  <div>
+                    <p className="font-mono text-[0.65rem] uppercase text-ink-400">Total</p>
+                    <p className="font-mono text-white tabular-nums">{formatInr(inv.totalAmount)}</p>
+                  </div>
+                  <div>
+                    <p className="font-mono text-[0.65rem] uppercase text-ink-400">Paid</p>
+                    <p className="font-mono text-emerald-300 tabular-nums">{formatInr(inv.amountPaid)}</p>
+                  </div>
+                  <div>
+                    <p className="font-mono text-[0.65rem] uppercase text-ink-400">Balance</p>
+                    <p className="font-mono text-amber-300 tabular-nums">{formatInr(inv.balanceDue)}</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 border-t border-ink-800 pt-2.5">
+                  <button
+                    type="button"
+                    onClick={() => api.download(`/invoices/${inv.id}/pdf`, `${inv.invoiceNumber}.pdf`)}
+                    className="btn-outline flex-1 justify-center !py-2 text-xs"
+                  >
+                    <Download size={12} /> Download PDF
+                  </button>
+                  {canWrite && inv.status !== "CANCELLED" && Number(inv.amountPaid) === 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setCancelTarget(inv)}
+                      className="btn-outline !py-2 !px-3 text-xs text-red-300 border-red-500/30 hover:bg-red-500/10"
+                      title="Cancel invoice"
+                    >
+                      <XCircle size={13} />
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden md:block portal-table-wrap">
+            <table className="portal-table">
+              <thead>
+                <tr>
+                  <th>Invoice #</th>
+                  <th>Client & Project</th>
+                  <th>Issued</th>
+                  <th>Due</th>
+                  <th>Total</th>
+                  <th>Paid</th>
+                  <th>Balance</th>
+                  <th>Status</th>
+                  <th className="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {invoices.map((inv) => (
+                  <tr key={inv.id}>
+                    <td className="font-mono text-xs text-brand-300">{inv.invoiceNumber}</td>
+                    <td>
+                      <p className="text-xs font-medium text-white">{inv.client?.name}</p>
+                      <p className="text-xs text-ink-400">{inv.project?.title || inv.serviceSummary || "—"}</p>
+                    </td>
+                    <td className="text-xs">{formatDateIst(inv.invoiceDate)}</td>
+                    <td className="text-xs">{formatDateIst(inv.dueDate)}</td>
+                    <td className="font-mono text-xs tabular-nums">{formatInr(inv.totalAmount)}</td>
+                    <td className="font-mono text-xs text-emerald-300 tabular-nums">{formatInr(inv.amountPaid)}</td>
+                    <td className="font-mono text-xs text-amber-300 tabular-nums">{formatInr(inv.balanceDue)}</td>
+                    <td><StatusBadge value={inv.status} /></td>
+                    <td className="text-right">
+                      <div className="inline-flex items-center gap-1.5">
                         <button
                           type="button"
-                          onClick={() => setCancelTarget(inv)}
-                          className="rounded border border-ink-700 p-1.5 text-red-300 hover:bg-red-500/10"
-                          title="Cancel invoice"
+                          onClick={() => api.download(`/invoices/${inv.id}/pdf`, `${inv.invoiceNumber}.pdf`)}
+                          className="btn-outline !py-1.5 !px-2.5 text-xs"
                         >
-                          <XCircle size={13} />
+                          <Download size={12} /> PDF
                         </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                        {canWrite && inv.status !== "CANCELLED" && Number(inv.amountPaid) === 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setCancelTarget(inv)}
+                            className="btn-outline !py-1.5 !px-2 text-red-300 border-red-500/30 hover:bg-red-500/10"
+                            title="Cancel invoice"
+                          >
+                            <XCircle size={13} />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Create Invoice" maxWidth="max-w-3xl">
@@ -245,7 +299,7 @@ const InvoicesPage = () => {
               <span className="portal-label !mb-0">Line Items *</span>
               <button
                 type="button"
-                onClick={() => setForm({ ...form, items: [...form.items, { description: "", quantity: 1, unitPrice: 0 }] })}
+                onClick={() => setForm({ ...form, items: [...form.items, { description: "", quantity: 1, unitPrice: "" }] })}
                 className="font-mono text-xs text-brand-400 hover:underline"
               >
                 + Add item
@@ -280,16 +334,15 @@ const InvoicesPage = () => {
                     }}
                   />
                   <input
-                    type="number"
-                    min="0"
-                    step="0.01"
+                    type="text"
+                    inputMode="decimal"
                     required
-                    placeholder="Unit INR"
+                    placeholder="Unit INR (e.g. 30,000)"
                     className="portal-input sm:col-span-3"
                     value={item.unitPrice}
                     onChange={(e) => {
                       const items = [...form.items];
-                      items[idx].unitPrice = e.target.value;
+                      items[idx].unitPrice = formatInrInput(e.target.value);
                       setForm({ ...form, items });
                     }}
                   />
@@ -319,9 +372,9 @@ const InvoicesPage = () => {
             <input className="portal-input" value={form.paymentTerms} onChange={(e) => setForm({ ...form, paymentTerms: e.target.value })} placeholder="Leave blank to use default company terms" />
           </div>
 
-          <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setModalOpen(false)} className="btn-outline">Cancel</button>
-            <button type="submit" disabled={saving} className="btn-accent">{saving ? "Issuing..." : "Issue Invoice"}</button>
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+            <button type="button" onClick={() => setModalOpen(false)} className="btn-outline w-full sm:w-auto justify-center">Cancel</button>
+            <button type="submit" disabled={saving} className="btn-accent w-full sm:w-auto justify-center">{saving ? "Issuing..." : "Issue Invoice"}</button>
           </div>
         </form>
       </Modal>

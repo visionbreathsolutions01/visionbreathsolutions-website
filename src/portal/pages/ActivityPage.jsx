@@ -37,7 +37,7 @@ const ActivityPage = () => {
         subtitle="Immutable audit trail of logins, financial entries, permission changes and record updates."
       />
 
-      <div className="portal-card p-4 grid gap-3 sm:grid-cols-2">
+      <div className="portal-card p-3 sm:p-4 grid gap-3 grid-cols-1 sm:grid-cols-2">
         <div className="relative">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-500" />
           <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search summary or action..." className="portal-input pl-8" />
@@ -57,25 +57,43 @@ const ActivityPage = () => {
       ) : logs.length === 0 ? (
         <EmptyState title="No audit logs matched" />
       ) : (
-        <div className="portal-table-wrap">
-          <table className="portal-table">
-            <thead>
-              <tr><th>Timestamp (IST)</th><th>User</th><th>Action</th><th>Entity</th><th>Summary</th><th>IP</th></tr>
-            </thead>
-            <tbody>
-              {logs.map((l) => (
-                <tr key={l.id}>
-                  <td className="font-mono text-xs text-ink-400 whitespace-nowrap">{formatDateTimeIst(l.createdAt)}</td>
-                  <td className="text-xs text-white">{l.user?.name || "System"}</td>
-                  <td className="font-mono text-xs text-brand-300">{l.action}</td>
-                  <td className="font-mono text-xs text-ink-400">{l.entityType}{l.entityId ? `#${l.entityId}` : ""}</td>
-                  <td className="text-xs text-ink-200">{l.summary}</td>
-                  <td className="font-mono text-[0.7rem] text-ink-500">{l.ipAddress || "—"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <>
+          <div className="space-y-3 md:hidden">
+            {logs.map((l) => (
+              <div key={l.id} className="portal-card p-4 space-y-1.5 text-xs">
+                <div className="flex items-start justify-between gap-2">
+                  <span className="font-mono text-brand-300 break-all">{l.action}</span>
+                  <span className="font-mono text-[0.7rem] text-ink-400 shrink-0">{l.entityType}{l.entityId ? `#${l.entityId}` : ""}</span>
+                </div>
+                <p className="text-ink-200 break-words">{l.summary}</p>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ink-800 pt-2 text-[0.7rem] text-ink-400">
+                  <span>{l.user?.name || "System"}</span>
+                  <span className="font-mono">{formatDateTimeIst(l.createdAt)}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden md:block portal-table-wrap">
+            <table className="portal-table">
+              <thead>
+                <tr><th>Timestamp (IST)</th><th>User</th><th>Action</th><th>Entity</th><th>Summary</th><th>IP</th></tr>
+              </thead>
+              <tbody>
+                {logs.map((l) => (
+                  <tr key={l.id}>
+                    <td className="font-mono text-xs text-ink-400 whitespace-nowrap">{formatDateTimeIst(l.createdAt)}</td>
+                    <td className="text-xs text-white">{l.user?.name || "System"}</td>
+                    <td className="font-mono text-xs text-brand-300">{l.action}</td>
+                    <td className="font-mono text-xs text-ink-400">{l.entityType}{l.entityId ? `#${l.entityId}` : ""}</td>
+                    <td className="text-xs text-ink-200">{l.summary}</td>
+                    <td className="font-mono text-[0.7rem] text-ink-500">{l.ipAddress || "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </div>
   );

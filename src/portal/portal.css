@@ -4,6 +4,7 @@
   color: #d4d4d8;
   min-height: 100vh;
   overflow-x: clip;
+  color-scheme: dark;
 }
 
 .portal-root *,
@@ -69,6 +70,9 @@
 
 .portal-input {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 42px;
   border-radius: 7px;
   border: 1px solid #3f3f46;
   background-color: #0a0a0b;
@@ -77,6 +81,10 @@
   color: #ffffff;
   outline: none;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+select.portal-input {
+  text-overflow: ellipsis;
 }
 
 .portal-input:focus {
@@ -98,7 +106,38 @@
   color: #a1a1aa;
 }
 
+/* High-contrast button rules in both dark & light themes */
+.portal-root .btn-accent,
+.portal-root .btn-primary {
+  color: #ffffff !important;
+}
+
+.portal-root .btn-outline {
+  color: #e4e4e7;
+  border-color: #52525b;
+  background-color: rgba(24, 24, 27, 0.7);
+}
+
+.portal-root .btn-outline:hover {
+  color: #ffffff;
+  border-color: #71717a;
+  background-color: #27272a;
+}
+
+.portal-root .btn-ghost {
+  color: #d4d4d8;
+}
+
+.portal-root .btn-ghost:hover {
+  color: #ffffff;
+  background-color: #27272a;
+}
+
 @media (max-width: 639px) {
+  .portal-root .btn {
+    min-height: 40px;
+  }
+
   .portal-table thead th,
   .portal-table tbody td {
     padding: 0.625rem 0.75rem;
@@ -109,6 +148,7 @@
 .portal-root[data-portal-theme="light"] {
   background-color: #f4f5f7;
   color: #18181b;
+  color-scheme: light;
 }
 
 .portal-root[data-portal-theme="light"] aside,
@@ -153,9 +193,79 @@
   color: #111827;
 }
 
+.portal-root[data-portal-theme="light"] .text-ink-200,
 .portal-root[data-portal-theme="light"] .text-ink-300,
-.portal-root[data-portal-theme="light"] .text-ink-400 {
-  color: #52525b;
+.portal-root[data-portal-theme="light"] .text-ink-400,
+.portal-root[data-portal-theme="light"] .text-ink-500 {
+  color: #3f3f46;
+}
+
+.portal-root[data-portal-theme="light"] .text-brand-300,
+.portal-root[data-portal-theme="light"] .text-brand-400 {
+  color: #4338ca;
+}
+
+.portal-root[data-portal-theme="light"] .text-emerald-300 {
+  color: #047857;
+}
+
+.portal-root[data-portal-theme="light"] .text-amber-300 {
+  color: #b45309;
+}
+
+.portal-root[data-portal-theme="light"] .text-red-300,
+.portal-root[data-portal-theme="light"] .text-red-400 {
+  color: #b91c1c;
+}
+
+.portal-root[data-portal-theme="light"] .text-sky-300 {
+  color: #0369a1;
+}
+
+.portal-root[data-portal-theme="light"] .text-violet-300 {
+  color: #6d28d9;
+}
+
+.portal-root[data-portal-theme="light"] .btn-outline {
+  background-color: #ffffff;
+  border-color: #d4d4d8;
+  color: #18181b;
+}
+
+.portal-root[data-portal-theme="light"] .btn-outline:hover {
+  background-color: #f4f4f5;
+  border-color: #a1a1aa;
+  color: #09090b;
+}
+
+.portal-root[data-portal-theme="light"] .btn-ghost {
+  color: #3f3f46;
+}
+
+.portal-root[data-portal-theme="light"] .btn-ghost:hover {
+  background-color: #f4f4f5;
+  color: #09090b;
+}
+
+.portal-root[data-portal-theme="light"] .bg-red-600 {
+  color: #ffffff;
+}
+
+.portal-root[data-portal-theme="light"] button.border-ink-700 {
+  color: #27272a;
+  background-color: #ffffff;
+  border-color: #d4d4d8;
+}
+
+.portal-root[data-portal-theme="light"] button.border-ink-700:hover {
+  color: #09090b;
+  background-color: #f4f4f5;
+  border-color: #a1a1aa;
+}
+
+.portal-root[data-portal-theme="light"] .portal-card .font-medium.text-white,
+.portal-root[data-portal-theme="light"] .portal-table .font-medium.text-white {
+  color: #111827;
 }
 
 .portal-root[data-portal-theme="light"] .bg-ink-950,
@@ -163,7 +273,32 @@
   background-color: #ffffff;
 }
 
+.portal-root[data-portal-theme="light"] .bg-ink-800\/70,
+.portal-root[data-portal-theme="light"] .bg-ink-800 {
+  background-color: #f4f4f5;
+}
+
 .portal-root[data-portal-theme="light"] .border-ink-800,
 .portal-root[data-portal-theme="light"] .border-ink-700 {
   border-color: #e4e4e7;
+}
+
+.portal-root[data-portal-theme="light"] aside nav a:not([aria-current="page"]):hover {
+  background-color: #3f3f46;
+  border-color: #52525b;
+  color: #ffffff;
+}
+
+.portal-root .portal-public-site-btn,
+.portal-root[data-portal-theme="light"] .portal-public-site-btn {
+  background-color: #18181b;
+  border-color: #3f3f46;
+  color: #ffffff !important;
+}
+
+.portal-root .portal-public-site-btn:hover,
+.portal-root[data-portal-theme="light"] .portal-public-site-btn:hover {
+  background-color: #27272a;
+  border-color: #52525b;
+  color: #ffffff !important;
 }

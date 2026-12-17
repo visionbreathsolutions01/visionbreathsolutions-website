@@ -1,3 +1,17 @@
+export function formatInrInput(val) {
+  if (val === "" || val === null || val === undefined) return "";
+  const cleaned = String(val).replace(/,/g, "").replace(/[^\d.]/g, "");
+  if (!cleaned) return "";
+  const [intPart, decPart] = cleaned.split(".");
+  const formattedInt = intPart ? Number(intPart).toLocaleString("en-IN") : "";
+  return decPart !== undefined ? `${formattedInt}.${decPart.slice(0, 2)}` : formattedInt;
+}
+
+export function parseInrInput(val) {
+  const raw = String(val ?? "").replace(/,/g, "").trim();
+  return raw ? Number(raw) : 0;
+}
+
 export function formatInr(value) {
   const num = Number(value || 0);
   return new Intl.NumberFormat("en-IN", {

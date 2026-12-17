@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Calendar, RefreshCw } from "lucide-react";
 import { api } from "../lib/api";
+import { useAuth } from "../context/AuthContext";
 import { DATE_PRESETS, formatDateIst, formatDateTimeIst, formatInr } from "../lib/format";
 import {
   ErrorState,
@@ -13,6 +14,7 @@ import {
 } from "../components/ui/PortalPrimitives";
 
 const DashboardPage = () => {
+  const { hasPermission } = useAuth();
   const [preset, setPreset] = useState("this_fy");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -55,14 +57,14 @@ const DashboardPage = () => {
         title="Executive Dashboard"
         subtitle={`Period: ${data?.range?.label || ""} · Timezone: Asia/Kolkata · Currency: INR`}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-2 rounded-md border border-ink-800 bg-ink-900 px-2.5 py-1.5">
-              <Calendar size={14} className="text-ink-400" />
+          <div className="flex w-full sm:w-auto flex-wrap items-center gap-2">
+            <div className="flex flex-1 sm:flex-initial items-center gap-2 rounded-md border border-ink-800 bg-ink-900 px-3 py-2 text-xs">
+              <Calendar size={14} className="text-ink-400 shrink-0" />
               <select
                 aria-label="Date range filter"
                 value={preset}
                 onChange={(e) => setPreset(e.target.value)}
-                className="bg-transparent text-xs text-white outline-none"
+                className="w-full sm:w-auto bg-transparent text-xs text-white outline-none"
               >
                 {DATE_PRESETS.map((p) => (
                   <option key={p.value} value={p.value} className="bg-ink-950">
@@ -73,12 +75,12 @@ const DashboardPage = () => {
             </div>
 
             {preset === "custom" && (
-              <div className="flex items-center gap-1.5">
+              <div className="flex w-full sm:w-auto flex-wrap items-center gap-1.5">
                 <input
                   type="date"
                   value={from}
                   onChange={(e) => setFrom(e.target.value)}
-                  className="portal-input !w-auto !py-1 !text-xs"
+                  className="portal-input !w-full sm:!w-auto !py-1.5 !text-xs flex-1"
                   aria-label="Start date"
                 />
                 <span className="text-xs text-ink-500">to</span>
@@ -86,13 +88,13 @@ const DashboardPage = () => {
                   type="date"
                   value={to}
                   onChange={(e) => setTo(e.target.value)}
-                  className="portal-input !w-auto !py-1 !text-xs"
+                  className="portal-input !w-full sm:!w-auto !py-1.5 !text-xs flex-1"
                   aria-label="End date"
                 />
               </div>
             )}
 
-            <button type="button" onClick={load} className="btn-outline !py-1.5 !px-3 text-xs">
+            <button type="button" onClick={load} className="btn-outline w-full sm:w-auto justify-center !py-1.5 !px-3 text-xs">
               <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
               Refresh
             </button>
@@ -101,7 +103,7 @@ const DashboardPage = () => {
       />
 
       {/* Operational KPIs */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+      <div className="grid gap-3 sm:gap-4 grid-cols-2 md:grid-cols-4 xl:grid-cols-7">
         <StatCard label="Total Clients" value={m.totalClients ?? 0} />
         <StatCard label="Active Clients" value={m.activeClients ?? 0} accent="success" />
         <StatCard label="Total Projects" value={m.totalProjects ?? 0} />
@@ -225,20 +227,22 @@ const DashboardPage = () => {
           </div>
         </div>
 
-        <div className="portal-card p-5">
-          <h2 className="font-display text-base font-semibold text-white">AMC Renewal Overview</h2>
-          <div className="mt-5">
-            <SimpleBarChart
-              items={(charts.amcRenewalOverview || []).map((x) => ({
-                label: x.status.replace(/_/g, " "),
-                value: x.count,
-              }))}
-              labelKey="label"
-              valueKey="value"
-              colorClass="bg-violet-500"
-            />
+        {hasPermission("amc.read") && (
+          <div className="portal-card p-4 sm:p-5 min-w-0">
+            <h2 className="font-display text-base font-semibold text-white">AMC Renewal Overview</h2>
+            <div className="mt-5">
+              <SimpleBarChart
+                items={(charts.amcRenewalOverview || []).map((x) => ({
+                  label: x.status.replace(/_/g, " "),
+                  value: x.count,
+                }))}
+                labelKey="label"
+                valueKey="value"
+                colorClass="bg-violet-500"
+              />
+            </div>
           </div>
-        </div>
+        )}
 
         {canFin && (
           <div className="portal-card p-5">
@@ -351,29 +355,31 @@ const DashboardPage = () => {
         )}
 
         {/* Upcoming AMC Renewals */}
-        <div className="portal-card p-5">
-          <div className="flex items-center justify-between">
-            <h2 className="font-display text-base font-semibold text-white">Upcoming AMC Renewals</h2>
-            <Link to="/admin/amc" className="font-mono text-xs text-brand-400 hover:underline">
-              AMC module
-            </Link>
-          </div>
-          <div className="mt-4 divide-y divide-ink-800">
-            {(sec.upcomingAmcRenewals || []).length === 0 ? (
-              <p className="py-4 text-xs text-ink-500">No AMC contracts due within 30 days.</p>
-            ) : (
-              sec.upcomingAmcRenewals.map((a) => (
-                <div key={a.id} className="flex items-center justify-between py-2.5 text-xs">
-                  <div>
-                    <p className="font-medium text-white">{a.client?.name} ({a.amcCode})</p>
-                    <p className="text-ink-400">Ends {formatDateIst(a.endDate)} · {formatInr(a.amount)}</p>
+        {hasPermission("amc.read") && (
+          <div className="portal-card p-4 sm:p-5 min-w-0">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-display text-base font-semibold text-white">Upcoming AMC Renewals</h2>
+              <Link to="/admin/amc" className="font-mono text-xs text-brand-400 hover:underline shrink-0">
+                AMC module
+              </Link>
+            </div>
+            <div className="mt-4 divide-y divide-ink-800">
+              {(sec.upcomingAmcRenewals || []).length === 0 ? (
+                <p className="py-4 text-xs text-ink-500">No AMC contracts due within 30 days.</p>
+              ) : (
+                sec.upcomingAmcRenewals.map((a) => (
+                  <div key={a.id} className="flex items-center justify-between gap-2 py-2.5 text-xs">
+                    <div className="min-w-0">
+                      <p className="font-medium text-white truncate">{a.client?.name} ({a.amcCode})</p>
+                      <p className="text-ink-400">Ends {formatDateIst(a.endDate)} · {formatInr(a.amount)}</p>
+                    </div>
+                    <StatusBadge value={a.status} />
                   </div>
-                  <StatusBadge value={a.status} />
-                </div>
-              ))
-            )}
+                ))
+              )}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Overdue Invoices */}
         {canFin && (
@@ -451,28 +457,30 @@ const DashboardPage = () => {
         )}
 
         {/* Recent Team Activities */}
-        <div className="portal-card p-5">
-          <div className="flex items-center justify-between">
-            <h2 className="font-display text-base font-semibold text-white">Recent Team Activities</h2>
-            <Link to="/admin/activity" className="font-mono text-xs text-brand-400 hover:underline">
-              Audit log
-            </Link>
+        {hasPermission("activity.read") && (
+          <div className="portal-card p-4 sm:p-5 min-w-0">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-display text-base font-semibold text-white">Recent Team Activities</h2>
+              <Link to="/admin/activity" className="font-mono text-xs text-brand-400 hover:underline shrink-0">
+                Audit log
+              </Link>
+            </div>
+            <div className="mt-4 divide-y divide-ink-800">
+              {(sec.recentActivities || []).length === 0 ? (
+                <p className="py-4 text-xs text-ink-500">No recorded activity yet.</p>
+              ) : (
+                sec.recentActivities.map((a) => (
+                  <div key={a.id} className="py-2.5 text-xs">
+                    <p className="text-ink-200 break-words">{a.summary}</p>
+                    <p className="mt-0.5 font-mono text-[0.65rem] text-ink-400">
+                      {a.user?.name || "System"} · {formatDateTimeIst(a.createdAt)}
+                    </p>
+                  </div>
+                ))
+              )}
+            </div>
           </div>
-          <div className="mt-4 divide-y divide-ink-800">
-            {(sec.recentActivities || []).length === 0 ? (
-              <p className="py-4 text-xs text-ink-500">No recorded activity yet.</p>
-            ) : (
-              sec.recentActivities.map((a) => (
-                <div key={a.id} className="py-2.5 text-xs">
-                  <p className="text-ink-100">{a.summary}</p>
-                  <p className="mt-0.5 font-mono text-[0.65rem] text-ink-500">
-                    {a.user?.name || "System"} · {formatDateTimeIst(a.createdAt)}
-                  </p>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
+        )}
       </div>
     </div>
   );

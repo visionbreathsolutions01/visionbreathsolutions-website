@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Download } from "lucide-react";
+import { Download, ArrowLeft } from "lucide-react";
 import { api } from "../lib/api";
 import { formatDateIst, formatDateTimeIst, formatInr } from "../lib/format";
+import { useAuth } from "../context/AuthContext";
 import {
   ErrorState,
   LoadingState,
@@ -23,6 +24,22 @@ const TABS = [
 
 const ClientDetailPage = () => {
   const { id } = useParams();
+  const { hasPermission } = useAuth();
+  const canFin = hasPermission("dashboard.financials") || hasPermission("payments.read");
+  const canPayments = hasPermission("payments.read");
+  const canInvoices = hasPermission("invoices.read");
+  const canAmc = hasPermission("amc.read");
+  const canActivity = hasPermission("activity.read");
+
+  const visibleTabs = [
+    { id: "overview", label: "Overview" },
+    { id: "projects", label: "Projects" },
+    ...(canPayments ? [{ id: "payments", label: "Payments" }] : []),
+    ...(canInvoices ? [{ id: "invoices", label: "Invoices" }] : []),
+    ...(canAmc ? [{ id: "amc", label: "AMC" }] : []),
+    ...(canActivity ? [{ id: "activity", label: "Activity History" }] : []),
+  ];
+
   const [client, setClient] = useState(null);
   const [tab, setTab] = useState("overview");
   const [loading, setLoading] = useState(true);
@@ -65,20 +82,22 @@ const ClientDetailPage = () => {
         subtitle={`Primary contact: ${client.contactPerson} · ${client.phone}${client.email ? ` · ${client.email}` : ""}`}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Total Project Value" value={formatInr(fin.totalProjectValue)} />
-        <StatCard label="Total Invoiced" value={formatInr(fin.totalInvoiced)} />
-        <StatCard label="Total Collected" value={formatInr(fin.totalCollected)} accent="success" />
-        <StatCard
-          label="Outstanding Balance"
-          value={formatInr(fin.outstandingBalance)}
-          accent={fin.outstandingBalance > 0 ? "warn" : "default"}
-        />
-      </div>
+      {canFin && (
+        <div className="grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-4">
+          <StatCard label="Total Project Value" value={formatInr(fin.totalProjectValue)} />
+          <StatCard label="Total Invoiced" value={formatInr(fin.totalInvoiced)} />
+          <StatCard label="Total Collected" value={formatInr(fin.totalCollected)} accent="success" />
+          <StatCard
+            label="Outstanding Balance"
+            value={formatInr(fin.outstandingBalance)}
+            accent={fin.outstandingBalance > 0 ? "warn" : "default"}
+          />
+        </div>
+      )}
 
       {/* Tabs */}
       <div className="flex gap-1 overflow-x-auto border-b border-ink-800 pb-px">
-        {TABS.map((t) => (
+        {visibleTabs.map((t) => (
           <button
             key={t.id}
             type="button"
@@ -98,13 +117,13 @@ const ClientDetailPage = () => {
         <div className="grid gap-5 lg:grid-cols-2">
           <div className="portal-card p-5 space-y-3 text-sm">
             <h2 className="font-display text-base font-semibold text-white">Client Information</h2>
-            <dl className="grid grid-cols-2 gap-3 text-xs">
+            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div><dt className="text-ink-400">Industry</dt><dd className="text-white mt-0.5">{client.industry || "—"}</dd></div>
               <div><dt className="text-ink-400">Onboarded</dt><dd className="text-white mt-0.5">{formatDateIst(client.onboardingDate)}</dd></div>
               <div><dt className="text-ink-400">Enquiry Source</dt><dd className="text-white mt-0.5">{client.enquirySource || "—"}</dd></div>
               <div><dt className="text-ink-400">Alternate Phone</dt><dd className="text-white mt-0.5">{client.alternatePhone || "—"}</dd></div>
-              <div className="col-span-2"><dt className="text-ink-400">Address</dt><dd className="text-white mt-0.5">{client.address || "—"}</dd></div>
-              <div className="col-span-2">
+              <div className="sm:col-span-2"><dt className="text-ink-400">Address</dt><dd className="text-white mt-0.5 break-words">{client.address || "—"}</dd></div>
+              <div className="sm:col-span-2">
                 <dt className="text-ink-400">Services Purchased</dt>
                 <dd className="mt-1.5 flex flex-wrap gap-1.5">
                   {(client.servicesPurchased || []).length === 0 ? "—" : client.servicesPurchased.map((s) => <span key={s} className="tag">{s}</span>)}

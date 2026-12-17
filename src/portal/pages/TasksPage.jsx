@@ -90,14 +90,14 @@ const TasksPage = () => {
         subtitle="Simple operational task tracker linked to VBS projects and partners."
         actions={
           canWrite && (
-            <button type="button" onClick={() => setModalOpen(true)} className="btn-accent text-xs">
+            <button type="button" onClick={() => setModalOpen(true)} className="btn-accent w-full sm:w-auto justify-center text-xs">
               <Plus size={14} /> New Task
             </button>
           )
         }
       />
 
-      <div className="portal-card p-4 grid gap-3 sm:grid-cols-2">
+      <div className="portal-card p-3 sm:p-4 grid gap-3 grid-cols-1 sm:grid-cols-2">
         <div className="relative">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-500" />
           <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search task code or title..." className="portal-input pl-8" />
@@ -115,41 +115,87 @@ const TasksPage = () => {
       ) : tasks.length === 0 ? (
         <EmptyState title="No tasks found" description="Create a task and assign it to a partner." />
       ) : (
-        <div className="portal-table-wrap">
-          <table className="portal-table">
-            <thead>
-              <tr><th>Task ID</th><th>Title</th><th>Project</th><th>Assigned To</th><th>Priority</th><th>Due Date</th><th>Status</th></tr>
-            </thead>
-            <tbody>
-              {tasks.map((t) => (
-                <tr key={t.id}>
-                  <td className="font-mono text-xs text-brand-300">{t.taskCode}</td>
-                  <td>
-                    <p className="text-xs font-medium text-white">{t.title}</p>
-                    {t.description && <p className="text-xs text-ink-400 truncate max-w-xs">{t.description}</p>}
-                  </td>
-                  <td className="text-xs">{t.project ? `${t.project.projectCode} — ${t.project.title}` : "—"}</td>
-                  <td className="text-xs">{t.assignedTo?.name || "Unassigned"}</td>
-                  <td><StatusBadge value={t.priority} /></td>
-                  <td className="text-xs">{formatDateIst(t.dueDate)}</td>
-                  <td>
+        <>
+          <div className="space-y-3 md:hidden">
+            {tasks.map((t) => (
+              <div key={t.id} className="portal-card p-4 space-y-2.5 text-xs">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="font-mono text-brand-300">{t.taskCode}</span>
+                    <p className="mt-0.5 font-medium text-white break-words">{t.title}</p>
+                    {t.description && <p className="mt-0.5 text-ink-400 break-words">{t.description}</p>}
+                  </div>
+                  <StatusBadge value={t.priority} />
+                </div>
+                <div className="grid grid-cols-2 gap-2 border-t border-ink-800 pt-2.5">
+                  <div>
+                    <p className="font-mono text-[0.65rem] uppercase text-ink-400">Project</p>
+                    <p className="text-ink-200 break-words">{t.project ? `${t.project.projectCode} — ${t.project.title}` : "—"}</p>
+                  </div>
+                  <div>
+                    <p className="font-mono text-[0.65rem] uppercase text-ink-400">Assigned To</p>
+                    <p className="text-ink-200 break-words">{t.assignedTo?.name || "Unassigned"}</p>
+                  </div>
+                  <div>
+                    <p className="font-mono text-[0.65rem] uppercase text-ink-400">Due Date</p>
+                    <p className="text-ink-200">{formatDateIst(t.dueDate)}</p>
+                  </div>
+                  <div>
+                    <p className="font-mono text-[0.65rem] uppercase text-ink-400">Status</p>
                     {canWrite ? (
                       <select
                         value={t.status}
                         onChange={(e) => updateStatus(t.id, e.target.value)}
-                        className="portal-input !w-auto !py-1 !text-xs"
+                        className="portal-input mt-1 !py-1.5 !text-xs"
+                        aria-label={`Status for ${t.taskCode}`}
                       >
                         {TASK_STATUSES.map((s) => <option key={s} value={s}>{s.replace(/_/g, " ")}</option>)}
                       </select>
                     ) : (
-                      <StatusBadge value={t.status} />
+                      <div className="mt-1"><StatusBadge value={t.status} /></div>
                     )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden md:block portal-table-wrap">
+            <table className="portal-table">
+              <thead>
+                <tr><th>Task ID</th><th>Title</th><th>Project</th><th>Assigned To</th><th>Priority</th><th>Due Date</th><th>Status</th></tr>
+              </thead>
+              <tbody>
+                {tasks.map((t) => (
+                  <tr key={t.id}>
+                    <td className="font-mono text-xs text-brand-300">{t.taskCode}</td>
+                    <td>
+                      <p className="text-xs font-medium text-white">{t.title}</p>
+                      {t.description && <p className="text-xs text-ink-400 truncate max-w-xs">{t.description}</p>}
+                    </td>
+                    <td className="text-xs">{t.project ? `${t.project.projectCode} — ${t.project.title}` : "—"}</td>
+                    <td className="text-xs">{t.assignedTo?.name || "Unassigned"}</td>
+                    <td><StatusBadge value={t.priority} /></td>
+                    <td className="text-xs">{formatDateIst(t.dueDate)}</td>
+                    <td>
+                      {canWrite ? (
+                        <select
+                          value={t.status}
+                          onChange={(e) => updateStatus(t.id, e.target.value)}
+                          className="portal-input !w-auto !py-1 !text-xs"
+                        >
+                          {TASK_STATUSES.map((s) => <option key={s} value={s}>{s.replace(/_/g, " ")}</option>)}
+                        </select>
+                      ) : (
+                        <StatusBadge value={t.status} />
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Create Task">
@@ -186,9 +232,9 @@ const TasksPage = () => {
             <label className="portal-label">Description</label>
             <textarea rows={3} className="portal-input" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
           </div>
-          <div className="sm:col-span-2 flex justify-end gap-2">
-            <button type="button" onClick={() => setModalOpen(false)} className="btn-outline">Cancel</button>
-            <button type="submit" disabled={saving} className="btn-accent">{saving ? "Saving..." : "Create Task"}</button>
+          <div className="sm:col-span-2 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+            <button type="button" onClick={() => setModalOpen(false)} className="btn-outline w-full sm:w-auto justify-center">Cancel</button>
+            <button type="submit" disabled={saving} className="btn-accent w-full sm:w-auto justify-center">{saving ? "Saving..." : "Create Task"}</button>
           </div>
         </form>
       </Modal>

@@ -16,12 +16,26 @@ export class ClientsService {
     private readonly notifications: NotificationsService,
   ) {}
 
+  private hasPerm(actor: AuthUser | undefined, code: string): boolean {
+    if (!actor) return true;
+    return actor.roleCode === 'SUPER_ADMIN' || actor.permissions.includes(code);
+  }
+
+  private canSeeFinancials(actor: AuthUser | undefined): boolean {
+    return this.hasPerm(actor, 'dashboard.financials') || this.hasPerm(actor, 'payments.read');
+  }
+
   private computeClientFinancials(
     projects: Array<{ projectValuePaise?: number; status?: string }>,
     invoices: Array<{ totalAmountPaise?: number; status?: string }>,
     payments: Array<{ amountPaise?: number; entryType?: string; status?: string }>,
+    clientDoc?: {
+      manualProjectValuePaise?: number;
+      manualCollectedPaise?: number;
+      manualOutstandingPaise?: number;
+    },
   ) {
-    const totalProjectValuePaise = projects
+    const projValuePaise = projects
       .filter((p) => p.status !== 'CANCELLED')
       .reduce((acc, p) => acc + Number(p.projectValuePaise || 0), 0);
 
@@ -29,14 +43,26 @@ export class ClientsService {
       .filter((i) => i.status !== 'CANCELLED' && i.status !== 'DRAFT')
       .reduce((acc, i) => acc + Number(i.totalAmountPaise || 0), 0);
 
-    const totalCollectedPaise = payments
+    const payCollectedPaise = payments
       .filter((p) => p.status === 'COMPLETED' || p.status === 'REVERSED')
       .reduce((acc, p) => {
         const amt = Number(p.amountPaise || 0);
         return p.entryType === 'REVERSAL' ? acc - amt : acc + amt;
       }, 0);
 
-    const outstandingPaise = Math.max(0, totalProjectValuePaise - totalCollectedPaise);
+    const totalProjectValuePaise =
+      clientDoc?.manualProjectValuePaise !== undefined && projValuePaise === 0
+        ? Number(clientDoc.manualProjectValuePaise)
+        : projValuePaise;
+    const totalCollectedPaise =
+      clientDoc?.manualCollectedPaise !== undefined && payCollectedPaise === 0
+        ? Number(clientDoc.manualCollectedPaise)
+        : payCollectedPaise;
+    const outstandingPaise =
+      clientDoc?.manualOutstandingPaise !== undefined && payCollectedPaise === 0
+        ? Number(clientDoc.manualOutstandingPaise)
+        : Math.max(0, totalProjectValuePaise - totalCollectedPaise);
+
     return {
       totalProjectValue: paiseToRupees(totalProjectValuePaise),
       totalInvoiced: paiseToRupees(totalInvoicedPaise),
@@ -53,7 +79,7 @@ export class ClientsService {
     includeArchived?: boolean;
     sortBy?: string;
     sortDir?: 'asc' | 'desc';
-  }) {
+  }, actor?: AuthUser) {
     const db = this.firebase.db;
 
     const [clientsSnap, projectsSnap, invoicesSnap, paymentsSnap, amcsSnap, servicesSnap] =
@@ -119,6 +145,7 @@ export class ClientsService {
         const pays = paymentsByClient.get(cid) || [];
         const amcs = amcsByClient.get(cid) || [];
 
+        const canFin = this.canSeeFinancials(actor);
         return {
           ...c,
           id: cid,
@@ -130,7 +157,7 @@ export class ClientsService {
           ).length,
           projectCount: projs.length,
           _projectServiceIds: projs.map((p) => Number(p.serviceId)),
-          ...this.computeClientFinancials(projs, invs, pays),
+          ...(canFin ? this.computeClientFinancials(projs, invs, pays, c) : {}),
         };
       });
 
@@ -170,7 +197,7 @@ export class ClientsService {
     return rows.map(({ _projectServiceIds, ...rest }) => rest);
   }
 
-  async findOne(id: number) {
+  async findOne(id: number, actor?: AuthUser) {
     const db = this.firebase.db;
     const snap = await db.collection('clients').doc(String(id)).get();
     if (!snap.exists) throw new NotFoundException('Client not found');
@@ -290,19 +317,25 @@ export class ClientsService {
       )
       .slice(0, 60);
 
+    const canFin = this.canSeeFinancials(actor);
+    const canPayments = this.hasPerm(actor, 'payments.read');
+    const canInvoices = this.hasPerm(actor, 'invoices.read');
+    const canAmc = this.hasPerm(actor, 'amc.read');
+    const canActivity = this.hasPerm(actor, 'activity.read');
+
     return {
       ...client,
       id,
       projects,
-      payments,
-      invoices,
-      amcContracts,
-      documents,
+      payments: canPayments ? payments : [],
+      invoices: canInvoices ? invoices : [],
+      amcContracts: canAmc ? amcContracts : [],
+      documents: [],
       servicesPurchased: Array.from(
         new Set(projects.map((p) => String((p.service as { name?: string })?.name || '')).filter(Boolean)),
       ),
-      financials: this.computeClientFinancials(projects, invoices, payments),
-      activityHistory,
+      financials: canFin ? this.computeClientFinancials(projects, invoices, payments, client) : null,
+      activityHistory: canActivity ? activityHistory : [],
     };
   }
 
@@ -393,14 +426,16 @@ export class ClientsService {
       if (dto.enquirySource !== undefined) updates.enquirySource = dto.enquirySource?.trim() || null;
       if (dto.servicesSummary !== undefined) updates.servicesSummary = dto.servicesSummary?.trim() || null;
       if (dto.internalNotes !== undefined) updates.internalNotes = dto.internalNotes?.trim() || null;
-      if (dto.totalProjectValue !== undefined) {
-        updates.manualProjectValuePaise = rupeesToPaise(dto.totalProjectValue);
-      }
-      if (dto.totalCollected !== undefined) {
-        updates.manualCollectedPaise = rupeesToPaise(dto.totalCollected);
-      }
-      if (dto.outstandingBalance !== undefined) {
-        updates.manualOutstandingPaise = rupeesToPaise(dto.outstandingBalance);
+      if (this.canSeeFinancials(actor)) {
+        if (dto.totalProjectValue !== undefined) {
+          updates.manualProjectValuePaise = rupeesToPaise(dto.totalProjectValue);
+        }
+        if (dto.totalCollected !== undefined) {
+          updates.manualCollectedPaise = rupeesToPaise(dto.totalCollected);
+        }
+        if (dto.outstandingBalance !== undefined) {
+          updates.manualOutstandingPaise = rupeesToPaise(dto.outstandingBalance);
+        }
       }
 
       tx.update(ref, updates);
@@ -485,8 +520,9 @@ export class ClientsService {
     });
   }
 
-  async exportCsv(query: { status?: string; includeArchived?: boolean }) {
-    const clients = await this.findAll(query);
+  async exportCsv(query: { status?: string; includeArchived?: boolean }, actor?: AuthUser) {
+    const clients = await this.findAll(query, actor);
+    const canFin = this.canSeeFinancials(actor);
     const header = [
       'Client ID',
       'Company Name',
@@ -496,10 +532,9 @@ export class ClientsService {
       'Industry',
       'Status',
       'Onboarding Date',
-      'Project Value (INR)',
-      'Invoiced (INR)',
-      'Collected (INR)',
-      'Outstanding (INR)',
+      ...(canFin
+        ? ['Project Value (INR)', 'Invoiced (INR)', 'Collected (INR)', 'Outstanding (INR)']
+        : []),
     ];
     const escape = (val: unknown) => `"${String(val ?? '').replace(/"/g, '""')}"`;
     const rows = clients.map((c: Record<string, unknown>) => [
@@ -511,10 +546,14 @@ export class ClientsService {
       c.industry ?? '',
       c.status,
       toDate(c.onboardingDate).toISOString().slice(0, 10),
-      toMoney(c.totalProjectValue).toFixed(2),
-      toMoney(c.totalInvoiced).toFixed(2),
-      toMoney(c.totalCollected).toFixed(2),
-      toMoney(c.outstandingBalance).toFixed(2),
+      ...(canFin
+        ? [
+            toMoney(c.totalProjectValue).toFixed(2),
+            toMoney(c.totalInvoiced).toFixed(2),
+            toMoney(c.totalCollected).toFixed(2),
+            toMoney(c.outstandingBalance).toFixed(2),
+          ]
+        : []),
     ]);
     return [header, ...rows].map((r) => r.map(escape).join(',')).join('\n');
   }

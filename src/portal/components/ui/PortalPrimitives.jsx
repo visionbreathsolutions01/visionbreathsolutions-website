@@ -88,21 +88,21 @@ export const Modal = ({ open, onClose, title, subtitle, children, maxWidth = "ma
       aria-label={title}
     >
       <div className={`w-full ${maxWidth} max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto rounded-lg border border-ink-700 bg-ink-950 shadow-lift`}>
-        <div className="flex items-start justify-between gap-3 border-b border-ink-800 px-4 py-3 sm:px-6 sm:py-4">
-          <div>
-            <h2 className="font-display text-lg font-semibold text-white">{title}</h2>
-            {subtitle && <p className="mt-0.5 text-xs text-ink-400">{subtitle}</p>}
+        <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-ink-800 bg-ink-950 px-4 py-3 sm:px-6 sm:py-4">
+          <div className="min-w-0">
+            <h2 className="font-display text-base sm:text-lg font-semibold text-white break-words">{title}</h2>
+            {subtitle && <p className="mt-0.5 text-xs text-ink-400 break-words">{subtitle}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="rounded-md p-1.5 text-ink-400 hover:bg-ink-800 hover:text-white"
+            className="shrink-0 rounded-md p-2 text-ink-300 hover:bg-ink-800 hover:text-white"
           >
             <X size={18} />
           </button>
         </div>
-        <div className="p-6">{children}</div>
+        <div className="p-4 sm:p-6">{children}</div>
       </div>
     </div>
   );
@@ -120,15 +120,15 @@ export const ConfirmDialog = ({
 }) => (
   <Modal open={open} onClose={onClose} title={title} maxWidth="max-w-md">
     <p className="text-sm text-ink-300">{message}</p>
-    <div className="mt-6 flex justify-end gap-2.5">
-      <button type="button" onClick={onClose} className="btn-outline" disabled={busy}>
+    <div className="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+      <button type="button" onClick={onClose} className="btn-outline w-full sm:w-auto justify-center" disabled={busy}>
         Cancel
       </button>
       <button
         type="button"
         onClick={onConfirm}
         disabled={busy}
-        className={`btn ${danger ? "bg-red-600 text-white hover:bg-red-700" : "btn-accent"}`}
+        className={`btn w-full sm:w-auto justify-center ${danger ? "bg-red-600 text-white hover:bg-red-700" : "btn-accent"}`}
       >
         {busy ? "Working..." : confirmLabel}
       </button>
@@ -137,12 +137,12 @@ export const ConfirmDialog = ({
 );
 
 export const PageHeader = ({ title, subtitle, actions }) => (
-  <div className="mb-6 flex flex-col gap-4 border-b border-ink-800 pb-5 sm:flex-row sm:items-end sm:justify-between">
-    <div>
-      <h1 className="font-display text-2xl font-semibold tracking-[-0.025em] text-white">{title}</h1>
-      {subtitle && <p className="mt-1 text-sm text-ink-400">{subtitle}</p>}
+  <div className="mb-5 sm:mb-6 flex flex-col gap-3 sm:gap-4 border-b border-ink-800 pb-4 sm:pb-5 sm:flex-row sm:items-end sm:justify-between">
+    <div className="min-w-0">
+      <h1 className="font-display text-xl sm:text-2xl font-semibold tracking-[-0.025em] text-white break-words">{title}</h1>
+      {subtitle && <p className="mt-1 text-xs sm:text-sm text-ink-400 break-words">{subtitle}</p>}
     </div>
-    {actions && <div className="flex flex-wrap items-center gap-2.5">{actions}</div>}
+    {actions && <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 shrink-0">{actions}</div>}
   </div>
 );
 

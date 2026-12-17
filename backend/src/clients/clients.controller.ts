@@ -25,6 +25,7 @@ export class ClientsController {
   @Get()
   @RequirePermissions('clients.read')
   findAll(
+    @CurrentUser() user: AuthUser,
     @Query('search') search?: string,
     @Query('status') status?: string,
     @Query('serviceId') serviceId?: string,
@@ -41,7 +42,7 @@ export class ClientsController {
       includeArchived: includeArchived === 'true',
       sortBy,
       sortDir,
-    });
+    }, user);
   }
 
   @Get('export')
@@ -49,19 +50,20 @@ export class ClientsController {
   @Header('Content-Type', 'text/csv; charset=utf-8')
   @Header('Content-Disposition', 'attachment; filename="vbs-clients.csv"')
   exportCsv(
+    @CurrentUser() user: AuthUser,
     @Query('status') status?: string,
     @Query('includeArchived') includeArchived?: string,
   ) {
     return this.clientsService.exportCsv({
       status,
       includeArchived: includeArchived === 'true',
-    });
+    }, user);
   }
 
   @Get(':id')
   @RequirePermissions('clients.read')
-  findOne(@Param('id', ParseIntPipe) id: number) {
-    return this.clientsService.findOne(id);
+  findOne(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: AuthUser) {
+    return this.clientsService.findOne(id, user);
   }
 
   @Post()

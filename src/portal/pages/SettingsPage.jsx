@@ -104,21 +104,21 @@ const SettingsPage = () => {
       {err && <ErrorState message={err} />}
 
       <div className="flex gap-1 overflow-x-auto border-b border-ink-800 pb-px">
-        <button type="button" onClick={() => setTab("security")} className={`px-4 py-2 text-xs font-medium border-b-2 ${tab === "security" ? "border-brand-500 text-white" : "border-transparent text-ink-400"}`}>
+        <button type="button" onClick={() => setTab("security")} className={`whitespace-nowrap px-4 py-2.5 text-xs font-medium border-b-2 ${tab === "security" ? "border-brand-500 text-white" : "border-transparent text-ink-400"}`}>
           Account & Login History
         </button>
         {canSettings && (
-          <button type="button" onClick={() => setTab("company")} className={`px-4 py-2 text-xs font-medium border-b-2 ${tab === "company" ? "border-brand-500 text-white" : "border-transparent text-ink-400"}`}>
+          <button type="button" onClick={() => setTab("company")} className={`whitespace-nowrap px-4 py-2.5 text-xs font-medium border-b-2 ${tab === "company" ? "border-brand-500 text-white" : "border-transparent text-ink-400"}`}>
             Company & Tax (GST)
           </button>
         )}
         {canUsers && (
-          <button type="button" onClick={() => setTab("users")} className={`px-4 py-2 text-xs font-medium border-b-2 ${tab === "users" ? "border-brand-500 text-white" : "border-transparent text-ink-400"}`}>
+          <button type="button" onClick={() => setTab("users")} className={`whitespace-nowrap px-4 py-2.5 text-xs font-medium border-b-2 ${tab === "users" ? "border-brand-500 text-white" : "border-transparent text-ink-400"}`}>
             User Accounts
           </button>
         )}
         {canRoles && (
-          <button type="button" onClick={() => setTab("rbac")} className={`px-4 py-2 text-xs font-medium border-b-2 ${tab === "rbac" ? "border-brand-500 text-white" : "border-transparent text-ink-400"}`}>
+          <button type="button" onClick={() => setTab("rbac")} className={`whitespace-nowrap px-4 py-2.5 text-xs font-medium border-b-2 ${tab === "rbac" ? "border-brand-500 text-white" : "border-transparent text-ink-400"}`}>
             Role Permissions
           </button>
         )}
@@ -144,9 +144,24 @@ const SettingsPage = () => {
             </form>
           </div>
 
-          <div className="portal-card p-5 lg:col-span-7">
+          <div className="portal-card p-4 sm:p-5 lg:col-span-7 min-w-0">
             <h2 className="font-display text-base font-semibold text-white mb-4">Recent Login History</h2>
-            <div className="portal-table-wrap">
+            <div className="space-y-2.5 md:hidden">
+              {loginHistory.map((h) => (
+                <div key={h.id} className="rounded-lg border border-ink-800 p-3 text-xs space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-medium text-white truncate">{h.email}</span>
+                    <StatusBadge value={h.success ? "ACTIVE" : "FAILED"} label={h.success ? "Success" : "Failed"} />
+                  </div>
+                  <div className="flex items-center justify-between gap-2 text-ink-400">
+                    <span className="font-mono">{formatDateTimeIst(h.createdAt)}</span>
+                    <span className="font-mono">{h.ipAddress || "—"}</span>
+                  </div>
+                  {h.failureReason && <p className="text-red-300">{h.failureReason}</p>}
+                </div>
+              ))}
+            </div>
+            <div className="hidden md:block portal-table-wrap">
               <table className="portal-table">
                 <thead><tr><th>Time (IST)</th><th>Email</th><th>Status</th><th>IP</th><th>Note</th></tr></thead>
                 <tbody>
@@ -219,13 +234,37 @@ const SettingsPage = () => {
             <textarea rows={3} className="portal-input" value={companySettings.bankDetails || ""} onChange={(e) => setCompanySettings({ ...companySettings, bankDetails: e.target.value })} />
           </div>
           <div className="sm:col-span-2 flex justify-end">
-            <button type="submit" className="btn-accent text-xs">Save Settings</button>
+            <button type="submit" className="btn-accent w-full sm:w-auto justify-center text-xs">Save Settings</button>
           </div>
         </form>
       )}
 
       {tab === "users" && (
-        <div className="portal-table-wrap">
+        <>
+          <div className="space-y-3 md:hidden">
+            {users.map((u) => (
+              <div key={u.id} className="portal-card p-4 space-y-2.5 text-xs">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-medium text-white break-words">{u.name}</p>
+                    <p className="text-ink-400 break-words">{u.designation}</p>
+                    <p className="mt-0.5 font-mono text-ink-300 break-all">{u.email}</p>
+                  </div>
+                  <StatusBadge value={u.isActive ? "ACTIVE" : "INACTIVE"} />
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ink-800 pt-2.5 text-ink-400">
+                  <span>{u.role?.name}</span>
+                  <span>Last login: {formatDateTimeIst(u.lastLoginAt)}</span>
+                </div>
+                {u.id !== user?.id && (
+                  <button type="button" onClick={() => toggleUserActive(u)} className="btn-outline w-full justify-center !py-2 text-xs">
+                    {u.isActive ? <><UserX size={12} /> Deactivate</> : <><UserCheck size={12} /> Activate</>}
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+          <div className="hidden md:block portal-table-wrap">
           <table className="portal-table">
             <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Last Login</th><th className="text-right">Action</th></tr></thead>
             <tbody>
@@ -249,8 +288,9 @@ const SettingsPage = () => {
                 </tr>
               ))}
             </tbody>
-          </table>
-        </div>
+            </table>
+          </div>
+        </>
       )}
 
       {tab === "rbac" && (

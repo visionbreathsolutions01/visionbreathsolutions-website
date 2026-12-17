@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Plus } from "lucide-react";
 import { api } from "../lib/api";
-import { formatDateIst, formatInr } from "../lib/format";
+import { formatDateIst, formatInr, formatInrInput, parseInrInput } from "../lib/format";
 import { useAuth } from "../context/AuthContext";
 import {
   ErrorState,
@@ -49,7 +49,7 @@ const ProjectDetailPage = () => {
       await api.post(`/projects/${id}/milestones`, {
         title: msForm.title,
         dueDate: msForm.dueDate || undefined,
-        amount: msForm.amount ? Number(msForm.amount) : undefined,
+        amount: msForm.amount ? parseInrInput(msForm.amount) : undefined,
         description: msForm.description || undefined,
       });
       setMsOpen(false);
@@ -95,25 +95,25 @@ const ProjectDetailPage = () => {
         <StatCard label="Expected Delivery" value={formatDateIst(project.expectedDeliveryDate)} />
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        <div className="portal-card p-5 space-y-3 text-xs">
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="portal-card p-4 sm:p-5 space-y-3 text-xs min-w-0">
           <h2 className="font-display text-base font-semibold text-white">Scope & Deliverables</h2>
-          <p className="text-ink-300 whitespace-pre-wrap">{project.description || "No description."}</p>
+          <p className="text-ink-300 whitespace-pre-wrap break-words">{project.description || "No description."}</p>
           <div className="border-t border-ink-800 pt-3">
             <p className="font-mono uppercase text-ink-400">Deliverables</p>
-            <p className="mt-1 text-ink-200 whitespace-pre-wrap">{project.deliverables || "—"}</p>
+            <p className="mt-1 text-ink-200 whitespace-pre-wrap break-words">{project.deliverables || "—"}</p>
           </div>
           <div className="border-t border-ink-800 pt-3">
             <p className="font-mono uppercase text-ink-400">Payment Schedule</p>
-            <p className="mt-1 text-ink-200 whitespace-pre-wrap">{project.paymentSchedule || "—"}</p>
+            <p className="mt-1 text-ink-200 whitespace-pre-wrap break-words">{project.paymentSchedule || "—"}</p>
           </div>
         </div>
 
-        <div className="portal-card p-5">
-          <div className="flex items-center justify-between">
+        <div className="portal-card p-4 sm:p-5 min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display text-base font-semibold text-white">Milestones</h2>
             {canWrite && (
-              <button type="button" onClick={() => setMsOpen(true)} className="btn-outline !py-1 !px-2.5 text-xs">
+              <button type="button" onClick={() => setMsOpen(true)} className="btn-outline !py-1.5 !px-3 text-xs">
                 <Plus size={13} /> Add Milestone
               </button>
             )}
@@ -123,20 +123,20 @@ const ProjectDetailPage = () => {
               <p className="py-6 text-center text-xs text-ink-500">No milestones added yet.</p>
             ) : (
               project.milestones.map((m) => (
-                <div key={m.id} className="flex items-center justify-between gap-3 py-3 text-xs">
-                  <div>
-                    <p className="font-medium text-white">{m.title}</p>
+                <div key={m.id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 py-3 text-xs">
+                  <div className="min-w-0">
+                    <p className="font-medium text-white break-words">{m.title}</p>
                     <p className="text-ink-400">
                       Due {formatDateIst(m.dueDate)} {m.amount ? `· ${formatInr(m.amount)}` : ""}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <StatusBadge value={m.status} />
                     {canWrite && (
                       <button
                         type="button"
                         onClick={() => toggleMilestone(m)}
-                        className="btn-outline !py-1 !px-2 text-[0.7rem]"
+                        className="btn-outline !py-1.5 !px-2.5 text-xs"
                       >
                         {m.status === "COMPLETED" ? "Reopen" : "Complete"}
                       </button>
@@ -149,35 +149,57 @@ const ProjectDetailPage = () => {
         </div>
       </div>
 
-      {/* Payments Table */}
-      <div className="portal-card p-5">
+      {/* Payments Ledger */}
+      <div className="portal-card p-4 sm:p-5">
         <h2 className="mb-4 font-display text-base font-semibold text-white">Payment Ledger</h2>
-        <div className="portal-table-wrap">
-          <table className="portal-table">
-            <thead>
-              <tr><th>Payment ID</th><th>Type</th><th>Date</th><th>Method</th><th>Ref</th><th>Amount</th><th>Status</th></tr>
-            </thead>
-            <tbody>
-              {(project.payments || []).length === 0 ? (
-                <tr><td colSpan={7} className="text-center text-xs text-ink-500 py-6">No payments recorded for this project.</td></tr>
-              ) : (
-                project.payments.map((p) => (
-                  <tr key={p.id}>
-                    <td className="font-mono text-xs">{p.paymentCode}</td>
-                    <td className="font-mono text-xs">{p.entryType}</td>
-                    <td className="text-xs">{formatDateIst(p.paymentDate)}</td>
-                    <td className="text-xs">{p.paymentMethod}</td>
-                    <td className="font-mono text-xs">{p.transactionRef || "—"}</td>
-                    <td className={`font-mono text-xs tabular-nums ${p.entryType === "REVERSAL" ? "text-red-300" : "text-emerald-300"}`}>
+        {(project.payments || []).length === 0 ? (
+          <p className="py-6 text-center text-xs text-ink-500">No payments recorded for this project.</p>
+        ) : (
+          <>
+            <div className="space-y-3 md:hidden">
+              {project.payments.map((p) => (
+                <div key={p.id} className="rounded-lg border border-ink-800 p-3 space-y-2 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-brand-300">{p.paymentCode}</span>
+                    <StatusBadge value={p.status} />
+                  </div>
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="text-ink-400">{p.entryType} · {p.paymentMethod}</span>
+                    <span className={`font-mono font-medium tabular-nums ${p.entryType === "REVERSAL" ? "text-red-300" : "text-emerald-300"}`}>
                       {p.entryType === "REVERSAL" ? "-" : ""}{formatInr(p.amount)}
-                    </td>
-                    <td><StatusBadge value={p.status} /></td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 text-ink-400">
+                    <span>{formatDateIst(p.paymentDate)}</span>
+                    <span className="font-mono truncate">{p.transactionRef || "—"}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="hidden md:block portal-table-wrap">
+              <table className="portal-table">
+                <thead>
+                  <tr><th>Payment ID</th><th>Type</th><th>Date</th><th>Method</th><th>Ref</th><th>Amount</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                  {project.payments.map((p) => (
+                    <tr key={p.id}>
+                      <td className="font-mono text-xs">{p.paymentCode}</td>
+                      <td className="font-mono text-xs">{p.entryType}</td>
+                      <td className="text-xs">{formatDateIst(p.paymentDate)}</td>
+                      <td className="text-xs">{p.paymentMethod}</td>
+                      <td className="font-mono text-xs">{p.transactionRef || "—"}</td>
+                      <td className={`font-mono text-xs tabular-nums ${p.entryType === "REVERSAL" ? "text-red-300" : "text-emerald-300"}`}>
+                        {p.entryType === "REVERSAL" ? "-" : ""}{formatInr(p.amount)}
+                      </td>
+                      <td><StatusBadge value={p.status} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
       </div>
 
       <Modal open={msOpen} onClose={() => setMsOpen(false)} title="Add Project Milestone" maxWidth="max-w-md">
@@ -192,15 +214,15 @@ const ProjectDetailPage = () => {
           </div>
           <div>
             <label className="portal-label">Target Amount (INR)</label>
-            <input type="number" min="0" step="0.01" className="portal-input" value={msForm.amount} onChange={(e) => setMsForm({ ...msForm, amount: e.target.value })} />
+            <input type="text" inputMode="decimal" className="portal-input" value={msForm.amount} onChange={(e) => setMsForm({ ...msForm, amount: formatInrInput(e.target.value) })} placeholder="e.g. 30,000" />
           </div>
           <div>
             <label className="portal-label">Description</label>
             <textarea rows={2} className="portal-input" value={msForm.description} onChange={(e) => setMsForm({ ...msForm, description: e.target.value })} />
           </div>
-          <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setMsOpen(false)} className="btn-outline">Cancel</button>
-            <button type="submit" disabled={saving} className="btn-accent">{saving ? "Adding..." : "Add Milestone"}</button>
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+            <button type="button" onClick={() => setMsOpen(false)} className="btn-outline w-full sm:w-auto justify-center">Cancel</button>
+            <button type="submit" disabled={saving} className="btn-accent w-full sm:w-auto justify-center">{saving ? "Adding..." : "Add Milestone"}</button>
           </div>
         </form>
       </Modal>
