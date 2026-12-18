@@ -26,6 +26,12 @@ const store = {
   portfolio: [],
   activityLogs: [],
   notifications: [],
+  conversations: [],
+  convMessages: {},
+  meetings: [],
+  meetingTranscripts: {},
+  meetingMoms: {},
+  actionItems: [],
   settings: {
     id: 1,
     companyName: "Vision Breath Solutions Pvt. Ltd.",
@@ -565,6 +571,114 @@ export function handleDevSandbox(method, rawPath, body) {
     ];
   }
   if (path === "/permissions" && method === "GET") return [];
+
+  // Communication & Meetings dev sandbox fallbacks
+  if (path === "/communication/directory" && method === "GET") {
+    return store.users.map((u) => ({
+      id: u.id,
+      name: u.name,
+      email: u.email,
+      designation: u.designation,
+      roleCode: u.role?.code,
+      roleName: u.role?.name,
+      isCurrentUser: u.id === 1,
+    }));
+  }
+  if (path === "/communication/conversations" && method === "GET") {
+    return store.conversations;
+  }
+  if (path === "/communication/conversations" && method === "POST") {
+    const id = `dev-conv-${store.conversations.length + 1}`;
+    const pids = Array.from(new Set([1, ...(body?.participantIds || []).map(Number)]));
+    const participants = store.users.filter((u) => pids.includes(u.id));
+    const conv = {
+      id,
+      type: body?.type || "DIRECT",
+      name: body?.name || null,
+      description: body?.description || null,
+      participantIds: pids,
+      adminIds: [1],
+      createdById: 1,
+      participants,
+      displayName: body?.type === "GROUP" ? body?.name : participants.find((p) => p.id !== 1)?.name || "Direct Chat",
+      lastMessageText: null,
+      lastMessageAt: null,
+      unreadCount: 0,
+      createdAt: new Date().toISOString(),
+    };
+    store.conversations.unshift(conv);
+    store.convMessages[id] = [];
+    return conv;
+  }
+  if (path.match(/^\/communication\/conversations\/[^/]+\/messages$/) && method === "GET") {
+    const cid = path.split("/")[3];
+    return { items: store.convMessages[cid] || [], hasMore: false, nextCursor: null };
+  }
+  if (path.match(/^\/communication\/conversations\/[^/]+\/messages$/) && method === "POST") {
+    const cid = path.split("/")[3];
+    const msg = {
+      id: `dev-msg-${Date.now()}`,
+      conversationId: cid,
+      senderId: 1,
+      senderName: store.users[0].name,
+      body: body?.body || "",
+      attachments: [],
+      readByIds: [1],
+      createdAt: new Date().toISOString(),
+    };
+    store.convMessages[cid] = [...(store.convMessages[cid] || []), msg];
+    const conv = store.conversations.find((c) => c.id === cid);
+    if (conv) {
+      conv.lastMessageText = msg.body;
+      conv.lastMessageAt = msg.createdAt;
+    }
+    return msg;
+  }
+  if (path.match(/^\/communication\/conversations\/[^/]+\/documents$/) && method === "GET") return [];
+  if (path.match(/^\/communication\/conversations\/[^/]+\/read$/) && method === "PATCH") return { success: true };
+  if (path === "/communication/meetings" && method === "GET") return store.meetings;
+  if (path === "/communication/meetings" && method === "POST") {
+    const id = store.meetings.length + 1;
+    const pids = Array.from(new Set([1, ...(body?.participantIds || []).map(Number)]));
+    const mtg = {
+      id,
+      meetingCode: pad("VBS-MTG", id),
+      title: body?.title || "Meeting",
+      description: body?.description || null,
+      agenda: body?.agenda || null,
+      organizerId: 1,
+      organizer: store.users[0],
+      participantIds: pids,
+      participants: store.users.filter((u) => pids.includes(u.id)),
+      scheduledStart: body?.scheduledStart || new Date().toISOString(),
+      scheduledEnd: body?.scheduledEnd || new Date(Date.now() + 3600000).toISOString(),
+      durationMinutes: 60,
+      timeZone: body?.timeZone || "Asia/Kolkata",
+      meetingStatus: "SCHEDULED",
+      privacy: body?.privacy || "PRIVATE",
+      recordingPreference: body?.recordingPreference || "OPTIONAL_WITH_CONSENT",
+      transcriptionEnabled: Boolean(body?.transcriptionEnabled),
+      consentRecords: {},
+      attachments: [],
+      recordings: [],
+      createdAt: new Date().toISOString(),
+    };
+    store.meetings.unshift(mtg);
+    return mtg;
+  }
+  if (path.match(/^\/communication\/meetings\/\d+$/) && method === "GET") {
+    const id = Number(path.split("/")[3]);
+    return store.meetings.find((m) => m.id === id) || {};
+  }
+  if (path.match(/^\/communication\/meetings\/\d+\/transcripts$/) && method === "GET") {
+    const id = Number(path.split("/")[3]);
+    return store.meetingTranscripts[id] || [];
+  }
+  if (path.match(/^\/communication\/meetings\/\d+\/mom$/) && method === "GET") {
+    const id = Number(path.split("/")[3]);
+    return store.meetingMoms[id] || [];
+  }
+  if (path === "/communication/action-items" && method === "GET") return store.actionItems;
 
   return {};
 }

@@ -8,6 +8,7 @@ import { AuditLogsModule } from './audit-logs/audit-logs.module';
 import { AuthModule } from './auth/auth.module';
 import { ClientsModule } from './clients/clients.module';
 import { CommonModule } from './common/common.module';
+import { CommunicationModule } from './communication/communication.module';
 import { AllExceptionsFilter } from './common/filters/http-exception.filter';
 import { PermissionsGuard } from './common/guards/permissions.guard';
 import { SessionAuthGuard } from './common/guards/session-auth.guard';
@@ -52,6 +53,7 @@ import { UsersModule } from './users/users.module';
     NotificationsModule,
     AuditLogsModule,
     SettingsModule,
+    CommunicationModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

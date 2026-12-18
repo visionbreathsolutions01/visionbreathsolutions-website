@@ -56,6 +56,11 @@ const PERMISSIONS = [
   { code: 'reports.read', module: 'reports', description: 'View and export business reports' },
   { code: 'activity.read', module: 'activity', description: 'View system audit logs' },
   { code: 'settings.manage', module: 'settings', description: 'Manage company, GST and system settings' },
+
+  { code: 'communication.use', module: 'communication', description: 'Use internal chat, document sharing, and meetings' },
+  { code: 'meetings.schedule', module: 'communication', description: 'Schedule and host internal meetings' },
+  { code: 'meetings.manage_all', module: 'communication', description: 'Organization-wide meeting oversight and recording management' },
+  { code: 'mom.approve', module: 'communication', description: 'Review, edit, approve, and publish official Minutes of Meeting' },
 ];
 
 const SERVICES = [
@@ -130,6 +135,9 @@ async function main() {
   const now = new Date();
 
   // 1. Seed Permissions catalog
+  const commSeedMarker = await db.collection('permissions').doc('communication.use').get();
+  const isFirstCommSeed = !commSeedMarker.exists;
+
   for (const p of PERMISSIONS) {
     await db.collection('permissions').doc(p.code).set(
       { ...p, createdAt: now },
@@ -165,6 +173,8 @@ async function main() {
         'documents.write',
         'portfolio.read',
         'portfolio.write',
+        'communication.use',
+        'meetings.schedule',
       ],
     },
     {
@@ -193,6 +203,8 @@ async function main() {
         'documents.read',
         'documents.write',
         'reports.read',
+        'communication.use',
+        'meetings.schedule',
       ],
     },
   ];
@@ -203,7 +215,24 @@ async function main() {
     if (!snap.exists) {
       await ref.set({ ...r, isSystem: true, createdAt: now, updatedAt: now });
     } else {
-      await ref.update({ name: r.name, description: r.description, updatedAt: now });
+      if (isFirstCommSeed) {
+        const existing = Array.isArray(snap.data()?.permissionCodes)
+          ? (snap.data()!.permissionCodes as string[])
+          : [];
+        const addedDefaults =
+          r.code === 'SUPER_ADMIN'
+            ? r.permissionCodes
+            : ['communication.use', 'meetings.schedule'];
+        const merged = Array.from(new Set([...existing, ...addedDefaults]));
+        await ref.update({
+          name: r.name,
+          description: r.description,
+          permissionCodes: merged,
+          updatedAt: now,
+        });
+      } else {
+        await ref.update({ name: r.name, description: r.description, updatedAt: now });
+      }
     }
   }
   await db.collection('counters').doc('roles').set({ value: 3, updatedAt: now }, { merge: true });

@@ -24,6 +24,7 @@ const PortfolioPage = lazy(() => import("./pages/PortfolioPage"));
 const ReportsPage = lazy(() => import("./pages/ReportsPage"));
 const ActivityPage = lazy(() => import("./pages/ActivityPage"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage"));
+const CommunicationPage = lazy(() => import("./pages/CommunicationPage"));
 
 const PortalFallback = () => (
   <div className="portal-root flex min-h-screen items-center justify-center p-6">
@@ -55,6 +56,7 @@ const PortalRouter = () => (
         >
           <Route index element={<Navigate to="/admin/dashboard" replace />} />
           <Route path="dashboard" element={<Guard permission="dashboard.view"><DashboardPage /></Guard>} />
+          <Route path="communication" element={<Guard permission="communication.use"><CommunicationPage /></Guard>} />
           <Route path="clients" element={<Guard permission="clients.read"><ClientsPage /></Guard>} />
           <Route path="clients/:id" element={<Guard permission="clients.read"><ClientDetailPage /></Guard>} />
           <Route path="projects" element={<Guard permission="projects.read"><ProjectsPage /></Guard>} />

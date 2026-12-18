@@ -6,3 +6,16 @@ vbs-website-backend-privatekey.json
 .env
 *.log
 *.tsbuildinfo
+
+# Environment variables and secrets
+.env.*
+!.env.example
+backend/.env
+**/service-account.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Firebase and cloud credentials
+*-firebase-adminsdk-*.json

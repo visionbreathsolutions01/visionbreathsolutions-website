@@ -17,6 +17,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  MessageSquare,
   Moon,
   Receipt,
   RefreshCw,
@@ -29,6 +30,7 @@ import {
 import logo from "../../assests/vbs-logo-nav.png";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../lib/api";
+import { useCommSocket } from "../lib/commSocket";
 import { formatDateTimeIst } from "../lib/format";
 
 const NAV_GROUPS = [
@@ -37,6 +39,12 @@ const NAV_GROUPS = [
     items: [
       { to: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard, perm: "dashboard.view" },
       { to: "/admin/reports", label: "Reports", icon: BarChart3, perm: "reports.read" },
+    ],
+  },
+  {
+    label: "Communication",
+    items: [
+      { to: "/admin/communication", label: "Communication & Meetings", icon: MessageSquare, perm: "communication.use" },
     ],
   },
   {
@@ -70,6 +78,7 @@ const NAV_GROUPS = [
 
 const ROUTE_TITLES = {
   dashboard: "Executive Dashboard",
+  communication: "Communication & Meetings",
   clients: "Clients CRM",
   projects: "Projects",
   services: "Services",
@@ -127,12 +136,21 @@ const PortalLayout = () => {
     }
   };
 
+  const { socket } = useCommSocket(Boolean(user));
+
   useEffect(() => {
     if (!user) return;
     loadNotifications();
     const timer = setInterval(loadNotifications, 60000);
     return () => clearInterval(timer);
   }, [user]);
+
+  useEffect(() => {
+    if (!socket) return undefined;
+    const onNewNotif = () => loadNotifications();
+    socket.on("notification:new", onNewNotif);
+    return () => socket.off("notification:new", onNewNotif);
+  }, [socket]);
 
   useEffect(() => {
     if (!sidebarOpen) return;

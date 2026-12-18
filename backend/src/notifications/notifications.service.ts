@@ -5,7 +5,15 @@ import { serializeDoc, sha256Hex } from '../common/utils/firestore.util';
 
 @Injectable()
 export class NotificationsService {
+  private realtimeEmitter?: (userId: number, payload: Record<string, unknown>) => void;
+
   constructor(private readonly firebase: FirebaseService) {}
+
+  registerRealtimeEmitter(
+    emitter: (userId: number, payload: Record<string, unknown>) => void,
+  ) {
+    this.realtimeEmitter = emitter;
+  }
 
   async notifyUser(params: {
     userId: number;
@@ -36,7 +44,9 @@ export class NotificationsService {
         createdAt: new Date(),
       };
       await ref.set(payload);
-      return { id: docId, ...payload };
+      const res = { id: docId, ...payload };
+      this.realtimeEmitter?.(params.userId, res);
+      return res;
     }
 
     const ref = col.doc();
@@ -53,7 +63,9 @@ export class NotificationsService {
       createdAt: new Date(),
     };
     await ref.set(payload);
-    return { id: ref.id, ...payload };
+    const res = { id: ref.id, ...payload };
+    this.realtimeEmitter?.(params.userId, res);
+    return res;
   }
 
   async notifyUsersWithPermission(

@@ -183,6 +183,39 @@ export class TasksService {
     await ref.update(updates);
     const updated = { ...existing, ...updates };
 
+    // Keep linked meeting action item in sync if this task originated from an approved MOM
+    if (existing.meetingId) {
+      const actionSnap = await this.firebase.db
+        .collection('meeting_action_items')
+        .where('linkedTaskId', '==', id)
+        .limit(5)
+        .get()
+        .catch(() => null);
+      if (actionSnap && !actionSnap.empty) {
+        const mappedStatus =
+          updated.status === TaskStatus.COMPLETED
+            ? 'COMPLETED'
+            : updated.status === TaskStatus.IN_PROGRESS || updated.status === TaskStatus.REVIEW
+            ? 'IN_PROGRESS'
+            : 'PENDING';
+        await Promise.all(
+          actionSnap.docs.map((d) =>
+            d.ref.update({
+              status: mappedStatus,
+              ...(dto.assignedToId !== undefined ? { assignedToId: dto.assignedToId } : {}),
+              ...(dto.dueDate !== undefined
+                ? {
+                    dueDate: updates.dueDate,
+                    deadline: dto.dueDate ? dto.dueDate.slice(0, 10) : 'Not Specified',
+                  }
+                : {}),
+              updatedAt: now,
+            }),
+          ),
+        );
+      }
+    }
+
     await this.audit.log({
       userId: actor.id,
       userName: actor.name,

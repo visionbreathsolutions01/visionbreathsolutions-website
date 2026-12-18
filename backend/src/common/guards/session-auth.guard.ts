@@ -66,21 +66,7 @@ export class SessionAuthGuard implements CanActivate {
     return meta;
   }
 
-  async canActivate(context: ExecutionContext): Promise<boolean> {
-    const req = context.switchToHttp().getRequest();
-    this.assertCsrf(req);
-
-    const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
-      context.getHandler(),
-      context.getClass(),
-    ]);
-    if (isPublic) return true;
-
-    const rawToken: string | undefined = req.cookies?.[SESSION_COOKIE_NAME];
-    if (!rawToken) {
-      throw new UnauthorizedException('Authentication required');
-    }
-
+  async verifySessionToken(rawToken: string) {
     let decoded: { uid: string; auth_time?: number };
     try {
       decoded = await this.firebase.auth.verifySessionCookie(rawToken, true);
@@ -107,7 +93,7 @@ export class SessionAuthGuard implements CanActivate {
     const roleId = Number(user.roleId);
     const roleMeta = await this.getRoleMeta(roleId);
 
-    req.user = {
+    return {
       id: userId,
       firebaseUid: decoded.uid,
       name: String(user.name),
@@ -119,7 +105,24 @@ export class SessionAuthGuard implements CanActivate {
       permissions: roleMeta.perms,
       sessionId: `${decoded.uid}:${decoded.auth_time ?? 0}`,
     };
+  }
 
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const req = context.switchToHttp().getRequest();
+    this.assertCsrf(req);
+
+    const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (isPublic) return true;
+
+    const rawToken: string | undefined = req.cookies?.[SESSION_COOKIE_NAME];
+    if (!rawToken) {
+      throw new UnauthorizedException('Authentication required');
+    }
+
+    req.user = await this.verifySessionToken(rawToken);
     return true;
   }
 }

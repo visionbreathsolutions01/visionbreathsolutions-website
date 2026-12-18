@@ -193,6 +193,10 @@ select.portal-input {
   color: #111827;
 }
 
+.portal-root[data-portal-theme="light"] .text-ink-100 {
+  color: #18181b;
+}
+
 .portal-root[data-portal-theme="light"] .text-ink-200,
 .portal-root[data-portal-theme="light"] .text-ink-300,
 .portal-root[data-portal-theme="light"] .text-ink-400,
@@ -200,6 +204,7 @@ select.portal-input {
   color: #3f3f46;
 }
 
+.portal-root[data-portal-theme="light"] .text-brand-200,
 .portal-root[data-portal-theme="light"] .text-brand-300,
 .portal-root[data-portal-theme="light"] .text-brand-400 {
   color: #4338ca;
@@ -209,6 +214,7 @@ select.portal-input {
   color: #047857;
 }
 
+.portal-root[data-portal-theme="light"] .text-amber-200,
 .portal-root[data-portal-theme="light"] .text-amber-300 {
   color: #b45309;
 }
@@ -269,7 +275,14 @@ select.portal-input {
 }
 
 .portal-root[data-portal-theme="light"] .bg-ink-950,
-.portal-root[data-portal-theme="light"] .bg-ink-900 {
+.portal-root[data-portal-theme="light"] .bg-ink-950\/70,
+.portal-root[data-portal-theme="light"] .bg-ink-950\/60,
+.portal-root[data-portal-theme="light"] .bg-ink-950\/30,
+.portal-root[data-portal-theme="light"] .bg-ink-900,
+.portal-root[data-portal-theme="light"] .bg-ink-900\/90,
+.portal-root[data-portal-theme="light"] .bg-ink-900\/80,
+.portal-root[data-portal-theme="light"] .bg-ink-900\/60,
+.portal-root[data-portal-theme="light"] .bg-ink-900\/50 {
   background-color: #ffffff;
 }
 
@@ -279,9 +292,32 @@ select.portal-input {
 }
 
 .portal-root[data-portal-theme="light"] .border-ink-800,
+.portal-root[data-portal-theme="light"] .border-ink-800\/70,
+.portal-root[data-portal-theme="light"] .border-ink-800\/40,
+.portal-root[data-portal-theme="light"] .border-ink-700\/80,
 .portal-root[data-portal-theme="light"] .border-ink-700 {
   border-color: #e4e4e7;
 }
+
+.portal-root[data-portal-theme="light"] .bg-black\/25 {
+  background-color: rgba(244, 244, 245, 0.9);
+}
+
+/* Keep active video/audio meeting room cinema-dark even in portal light mode */
+.portal-root .vbs-meeting-room {
+  background-color: #0a0a0b !important;
+  color: #ffffff !important;
+}
+.portal-root .vbs-meeting-room .bg-ink-950 { background-color: #0a0a0b !important; }
+.portal-root .vbs-meeting-room .bg-ink-900,
+.portal-root .vbs-meeting-room .bg-ink-900\/90,
+.portal-root .vbs-meeting-room .bg-ink-900\/60 { background-color: #18181b !important; }
+.portal-root .vbs-meeting-room .border-ink-800 { border-color: #27272a !important; }
+.portal-root .vbs-meeting-room .text-white { color: #ffffff !important; }
+.portal-root .vbs-meeting-room .text-ink-100,
+.portal-root .vbs-meeting-room .text-ink-200 { color: #e4e4e7 !important; }
+.portal-root .vbs-meeting-room .text-ink-300,
+.portal-root .vbs-meeting-room .text-ink-400 { color: #a1a1aa !important; }
 
 .portal-root[data-portal-theme="light"] aside nav a:not([aria-current="page"]):hover {
   background-color: #3f3f46;

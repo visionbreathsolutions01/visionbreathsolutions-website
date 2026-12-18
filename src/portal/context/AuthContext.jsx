@@ -42,6 +42,8 @@ const DEV_PREVIEW_USERS = import.meta.env.DEV
             "documents.write",
             "portfolio.read",
             "portfolio.write",
+            "communication.use",
+            "meetings.schedule",
           ],
         },
       },
