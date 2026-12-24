@@ -1,0 +1,672 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum ClientStatus {
+  LEAD
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+}
+
+enum ProjectStatus {
+  ENQUIRY
+  PROPOSAL
+  CONFIRMED
+  IN_PROGRESS
+  CLIENT_REVIEW
+  ON_HOLD
+  COMPLETED
+  CLOSED
+  CANCELLED
+}
+
+enum MilestoneStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  UPI
+  BANK_TRANSFER
+  CASH
+  OTHER
+}
+
+enum PaymentStatus {
+  COMPLETED
+  PENDING
+  FAILED
+  REVERSED
+}
+
+enum PaymentEntryType {
+  PAYMENT
+  REVERSAL
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  PARTIALLY_PAID
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
+enum AmcFrequency {
+  MONTHLY
+  QUARTERLY
+  HALF_YEARLY
+  ANNUAL
+  CUSTOM
+}
+
+enum AmcStatus {
+  UPCOMING
+  ACTIVE
+  PAYMENT_DUE
+  OVERDUE
+  EXPIRING_SOON
+  EXPIRED
+  RENEWED
+  CANCELLED
+}
+
+enum ExpenseCategory {
+  SOFTWARE_SUBSCRIPTIONS
+  HOSTING_INFRASTRUCTURE
+  DEVELOPER_PAYMENTS
+  EMPLOYEE_CONTRACTOR_PAYMENTS
+  MARKETING
+  HARDWARE
+  OFFICE_EXPENSES
+  OTHER
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  REVIEW
+  COMPLETED
+  CANCELLED
+}
+
+enum DocumentCategory {
+  QUOTATIONS
+  PROPOSALS
+  CONTRACTS
+  NDAS
+  INVOICES
+  PAYMENT_RECEIPTS
+  AMC_AGREEMENTS
+  DELIVERY_DOCUMENTS
+  OTHER
+}
+
+enum NotificationType {
+  AMC_RENEWAL
+  OVERDUE_PAYMENT
+  INVOICE_DUE
+  PROJECT_DEADLINE
+  NEW_CLIENT
+  TASK_ASSIGNED
+  PROJECT_COMPLETED
+  SYSTEM
+}
+
+model Role {
+  id              Int              @id @default(autoincrement())
+  code            String           @unique @db.VarChar(50)
+  name            String           @db.VarChar(100)
+  description     String?          @db.VarChar(255)
+  isSystem        Boolean          @default(true) @map("is_system")
+  createdAt       DateTime         @default(now()) @map("created_at")
+  updatedAt       DateTime         @updatedAt @map("updated_at")
+  users           User[]
+  rolePermissions RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id              Int              @id @default(autoincrement())
+  code            String           @unique @db.VarChar(100)
+  module          String           @db.VarChar(50)
+  description     String?          @db.VarChar(255)
+  createdAt       DateTime         @default(now()) @map("created_at")
+  rolePermissions RolePermission[]
+
+  @@index([module])
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       Int        @map("role_id")
+  permissionId Int        @map("permission_id")
+  assignedAt   DateTime   @default(now()) @map("assigned_at")
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model User {
+  id                 Int             @id @default(autoincrement())
+  name               String          @db.VarChar(120)
+  email              String          @unique @db.VarChar(160)
+  designation        String          @db.VarChar(120)
+  passwordHash       String          @map("password_hash") @db.VarChar(255)
+  roleId             Int             @map("role_id")
+  isActive           Boolean         @default(true) @map("is_active")
+  failedLoginCount   Int             @default(0) @map("failed_login_count")
+  lockedUntil        DateTime?       @map("locked_until")
+  lastLoginAt        DateTime?       @map("last_login_at")
+  passwordChangedAt  DateTime?       @map("password_changed_at")
+  createdAt          DateTime        @default(now()) @map("created_at")
+  updatedAt          DateTime        @updatedAt @map("updated_at")
+
+  role               Role            @relation(fields: [roleId], references: [id])
+  sessions           UserSession[]
+  loginHistory       LoginHistory[]
+  assignedProjects   Project[]       @relation("AssignedPartnerProjects")
+  projectMemberships ProjectMember[]
+  recordedPayments   Payment[]       @relation("RecordedPayments")
+  recordedAmcPay     AmcPayment[]    @relation("RecordedAmcPayments")
+  recordedExpenses   Expense[]       @relation("RecordedExpenses")
+  assignedTasks      Task[]          @relation("AssignedTasks")
+  createdTasks       Task[]          @relation("CreatedTasks")
+  uploadedDocuments  Document[]      @relation("UploadedDocuments")
+  activityLogs       ActivityLog[]
+  notifications      Notification[]
+  createdInvoices    Invoice[]       @relation("CreatedInvoices")
+
+  @@index([roleId])
+  @@index([isActive])
+  @@map("users")
+}
+
+model UserSession {
+  id         String   @id @db.Char(36)
+  userId     Int      @map("user_id")
+  tokenHash  String   @unique @map("token_hash") @db.Char(64)
+  ipAddress  String?  @map("ip_address") @db.VarChar(64)
+  userAgent  String?  @map("user_agent") @db.VarChar(255)
+  expiresAt  DateTime @map("expires_at")
+  revokedAt  DateTime? @map("revoked_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("user_sessions")
+}
+
+model LoginHistory {
+  id            Int      @id @default(autoincrement())
+  userId        Int?     @map("user_id")
+  email         String   @db.VarChar(160)
+  success       Boolean
+  ipAddress     String?  @map("ip_address") @db.VarChar(64)
+  userAgent     String?  @map("user_agent") @db.VarChar(255)
+  failureReason String?  @map("failure_reason") @db.VarChar(120)
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  user          User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([email, createdAt])
+  @@map("login_history")
+}
+
+model Client {
+  id               Int           @id @default(autoincrement())
+  clientCode       String        @unique @map("client_code") @db.VarChar(32)
+  name             String        @db.VarChar(160)
+  contactPerson    String        @map("contact_person") @db.VarChar(120)
+  email            String?       @db.VarChar(160)
+  phone            String        @db.VarChar(32)
+  alternatePhone   String?       @map("alternate_phone") @db.VarChar(32)
+  address          String?       @db.Text
+  industry         String?       @db.VarChar(100)
+  onboardingDate   DateTime      @map("onboarding_date") @db.Date
+  status           ClientStatus  @default(ACTIVE)
+  enquirySource    String?       @map("enquiry_source") @db.VarChar(100)
+  servicesSummary  String?       @map("services_summary") @db.VarChar(255)
+  internalNotes    String?       @map("internal_notes") @db.Text
+  isArchived       Boolean       @default(false) @map("is_archived")
+  archivedAt       DateTime?     @map("archived_at")
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
+
+  projects         Project[]
+  payments         Payment[]
+  invoices         Invoice[]
+  amcContracts     AmcContract[]
+  documents        Document[]
+  portfolioEntries Portfolio[]
+
+  @@index([name])
+  @@index([status])
+  @@index([onboardingDate])
+  @@index([isArchived])
+  @@map("clients")
+}
+
+model Service {
+  id          Int       @id @default(autoincrement())
+  code        String    @unique @db.VarChar(40)
+  name        String    @unique @db.VarChar(120)
+  description String?   @db.Text
+  isActive    Boolean   @default(true) @map("is_active")
+  sortOrder   Int       @default(0) @map("sort_order")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  projects    Project[]
+
+  @@map("services")
+}
+
+model Project {
+  id                   Int                @id @default(autoincrement())
+  projectCode          String             @unique @map("project_code") @db.VarChar(32)
+  title                String             @db.VarChar(200)
+  clientId             Int                @map("client_id")
+  serviceId            Int                @map("service_id")
+  description          String?            @db.Text
+  startDate            DateTime?          @map("start_date") @db.Date
+  expectedDeliveryDate DateTime?          @map("expected_delivery_date") @db.Date
+  actualCompletionDate DateTime?          @map("actual_completion_date") @db.Date
+  projectValue         Decimal            @default(0.00) @map("project_value") @db.Decimal(14, 2)
+  assignedPartnerId    Int?               @map("assigned_partner_id")
+  status               ProjectStatus      @default(ENQUIRY)
+  deliverables         String?            @db.Text
+  paymentSchedule      String?            @map("payment_schedule") @db.Text
+  internalNotes        String?            @map("internal_notes") @db.Text
+  isArchived           Boolean            @default(false) @map("is_archived")
+  createdAt            DateTime           @default(now()) @map("created_at")
+  updatedAt            DateTime           @updatedAt @map("updated_at")
+
+  client               Client             @relation(fields: [clientId], references: [id])
+  service              Service            @relation(fields: [serviceId], references: [id])
+  assignedPartner      User?              @relation("AssignedPartnerProjects", fields: [assignedPartnerId], references: [id], onDelete: SetNull)
+  members              ProjectMember[]
+  milestones           ProjectMilestone[]
+  payments             Payment[]
+  invoices             Invoice[]
+  amcContracts         AmcContract[]
+  tasks                Task[]
+  documents            Document[]
+  portfolioEntries     Portfolio[]
+
+  @@index([clientId])
+  @@index([serviceId])
+  @@index([assignedPartnerId])
+  @@index([status])
+  @@index([expectedDeliveryDate])
+  @@map("projects")
+}
+
+model ProjectMember {
+  id         Int      @id @default(autoincrement())
+  projectId  Int      @map("project_id")
+  userId     Int      @map("user_id")
+  roleLabel  String?  @map("role_label") @db.VarChar(80)
+  assignedAt DateTime @default(now()) @map("assigned_at")
+
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, userId])
+  @@map("project_members")
+}
+
+model ProjectMilestone {
+  id          Int             @id @default(autoincrement())
+  projectId   Int             @map("project_id")
+  title       String          @db.VarChar(160)
+  description String?         @db.Text
+  dueDate     DateTime?       @map("due_date") @db.Date
+  completedAt DateTime?       @map("completed_at")
+  amount      Decimal?        @db.Decimal(14, 2)
+  status      MilestoneStatus @default(PENDING)
+  sortOrder   Int             @default(0) @map("sort_order")
+  createdAt   DateTime        @default(now()) @map("created_at")
+  updatedAt   DateTime        @updatedAt @map("updated_at")
+
+  project     Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@map("project_milestones")
+}
+
+model Payment {
+  id                Int              @id @default(autoincrement())
+  paymentCode       String           @unique @map("payment_code") @db.VarChar(32)
+  clientId          Int              @map("client_id")
+  projectId         Int?             @map("project_id")
+  invoiceId         Int?             @map("invoice_id")
+  entryType         PaymentEntryType @default(PAYMENT) @map("entry_type")
+  reversedPaymentId Int?             @unique @map("reversed_payment_id")
+  amount            Decimal          @db.Decimal(14, 2)
+  paymentDate       DateTime         @map("payment_date") @db.Date
+  paymentMethod     PaymentMethod    @default(BANK_TRANSFER) @map("payment_method")
+  transactionRef    String?          @map("transaction_ref") @db.VarChar(120)
+  idempotencyKey    String?          @unique @map("idempotency_key") @db.VarChar(80)
+  status            PaymentStatus    @default(COMPLETED)
+  notes             String?          @db.Text
+  recordedById      Int              @map("recorded_by_id")
+  createdAt         DateTime         @default(now()) @map("created_at")
+
+  client            Client           @relation(fields: [clientId], references: [id])
+  project           Project?         @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  invoice           Invoice?         @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  recordedBy        User             @relation("RecordedPayments", fields: [recordedById], references: [id])
+  reversedPayment   Payment?         @relation("PaymentReversal", fields: [reversedPaymentId], references: [id])
+  reversalOf        Payment?         @relation("PaymentReversal")
+
+  @@index([clientId])
+  @@index([projectId])
+  @@index([invoiceId])
+  @@index([paymentDate])
+  @@index([status])
+  @@index([transactionRef])
+  @@map("payments")
+}
+
+model Invoice {
+  id              Int           @id @default(autoincrement())
+  invoiceNumber   String        @unique @map("invoice_number") @db.VarChar(40)
+  clientId        Int           @map("client_id")
+  projectId       Int?          @map("project_id")
+  invoiceDate     DateTime      @map("invoice_date") @db.Date
+  dueDate         DateTime      @map("due_date") @db.Date
+  serviceSummary  String?       @map("service_summary") @db.VarChar(255)
+  subtotal        Decimal       @db.Decimal(14, 2)
+  taxEnabled      Boolean       @default(false) @map("tax_enabled")
+  taxLabel        String?       @map("tax_label") @db.VarChar(60)
+  taxRatePercent  Decimal       @default(0.00) @map("tax_rate_percent") @db.Decimal(5, 2)
+  taxAmount       Decimal       @default(0.00) @map("tax_amount") @db.Decimal(14, 2)
+  totalAmount     Decimal       @map("total_amount") @db.Decimal(14, 2)
+  amountPaid      Decimal       @default(0.00) @map("amount_paid") @db.Decimal(14, 2)
+  balanceDue      Decimal       @map("balance_due") @db.Decimal(14, 2)
+  status          InvoiceStatus @default(ISSUED)
+  paymentTerms    String?       @map("payment_terms") @db.Text
+  notes           String?       @db.Text
+  createdById     Int           @map("created_by_id")
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+
+  client          Client        @relation(fields: [clientId], references: [id])
+  project         Project?      @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  createdBy       User          @relation("CreatedInvoices", fields: [createdById], references: [id])
+  items           InvoiceItem[]
+  payments        Payment[]
+
+  @@index([clientId])
+  @@index([projectId])
+  @@index([status])
+  @@index([dueDate])
+  @@index([invoiceDate])
+  @@map("invoices")
+}
+
+model InvoiceItem {
+  id          Int      @id @default(autoincrement())
+  invoiceId   Int      @map("invoice_id")
+  description String   @db.VarChar(255)
+  quantity    Decimal  @default(1.00) @db.Decimal(10, 2)
+  unitPrice   Decimal  @map("unit_price") @db.Decimal(14, 2)
+  lineTotal   Decimal  @map("line_total") @db.Decimal(14, 2)
+  sortOrder   Int      @default(0) @map("sort_order")
+
+  invoice     Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+  @@map("invoice_items")
+}
+
+model AmcContract {
+  id                   Int          @id @default(autoincrement())
+  amcCode              String       @unique @map("amc_code") @db.VarChar(32)
+  clientId             Int          @map("client_id")
+  projectId            Int?         @map("project_id")
+  serviceDescription   String       @map("service_description") @db.Text
+  startDate            DateTime     @map("start_date") @db.Date
+  endDate              DateTime     @map("end_date") @db.Date
+  amount               Decimal      @db.Decimal(14, 2)
+  billingFrequency     AmcFrequency @default(ANNUAL) @map("billing_frequency")
+  paymentTerms         String?      @map("payment_terms") @db.Text
+  lastPaymentDate      DateTime?    @map("last_payment_date") @db.Date
+  nextDueDate          DateTime?    @map("next_due_date") @db.Date
+  status               AmcStatus    @default(ACTIVE)
+  contractDocumentId   Int?         @map("contract_document_id")
+  maintenanceHistory   String?      @map("maintenance_history") @db.Text
+  reminded30dAt        DateTime?    @map("reminded_30d_at")
+  reminded15dAt        DateTime?    @map("reminded_15d_at")
+  reminded7dAt         DateTime?    @map("reminded_7d_at")
+  remindedExpiryAt     DateTime?    @map("reminded_expiry_at")
+  remindedOverdueAt    DateTime?    @map("reminded_overdue_at")
+  createdAt            DateTime     @default(now()) @map("created_at")
+  updatedAt            DateTime     @updatedAt @map("updated_at")
+
+  client               Client       @relation(fields: [clientId], references: [id])
+  project              Project?     @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  contractDocument     Document?    @relation("AmcContractDocument", fields: [contractDocumentId], references: [id], onDelete: SetNull)
+  amcPayments          AmcPayment[]
+
+  @@index([clientId])
+  @@index([projectId])
+  @@index([status])
+  @@index([endDate])
+  @@index([nextDueDate])
+  @@map("amc_contracts")
+}
+
+model AmcPayment {
+  id             Int           @id @default(autoincrement())
+  paymentCode    String        @unique @map("payment_code") @db.VarChar(32)
+  amcContractId  Int           @map("amc_contract_id")
+  amount         Decimal       @db.Decimal(14, 2)
+  paymentDate    DateTime      @map("payment_date") @db.Date
+  paymentMethod  PaymentMethod @default(BANK_TRANSFER) @map("payment_method")
+  transactionRef String?       @map("transaction_ref") @db.VarChar(120)
+  periodStart    DateTime?     @map("period_start") @db.Date
+  periodEnd      DateTime?     @map("period_end") @db.Date
+  notes          String?       @db.Text
+  recordedById   Int           @map("recorded_by_id")
+  createdAt      DateTime      @default(now()) @map("created_at")
+
+  amcContract    AmcContract   @relation(fields: [amcContractId], references: [id], onDelete: Cascade)
+  recordedBy     User          @relation("RecordedAmcPayments", fields: [recordedById], references: [id])
+
+  @@index([amcContractId])
+  @@index([paymentDate])
+  @@map("amc_payments")
+}
+
+model Expense {
+  id                Int             @id @default(autoincrement())
+  expenseCode       String          @unique @map("expense_code") @db.VarChar(32)
+  category          ExpenseCategory
+  description       String          @db.VarChar(255)
+  amount            Decimal         @db.Decimal(14, 2)
+  expenseDate       DateTime        @map("expense_date") @db.Date
+  paymentMethod     PaymentMethod   @default(BANK_TRANSFER) @map("payment_method")
+  vendor            String?         @db.VarChar(160)
+  receiptDocumentId Int?            @map("receipt_document_id")
+  notes             String?         @db.Text
+  recordedById      Int             @map("recorded_by_id")
+  createdAt         DateTime        @default(now()) @map("created_at")
+  updatedAt         DateTime        @updatedAt @map("updated_at")
+
+  recordedBy        User            @relation("RecordedExpenses", fields: [recordedById], references: [id])
+  receiptDocument   Document?       @relation("ExpenseReceiptDocument", fields: [receiptDocumentId], references: [id], onDelete: SetNull)
+
+  @@index([category])
+  @@index([expenseDate])
+  @@map("expenses")
+}
+
+model Task {
+  id              Int          @id @default(autoincrement())
+  taskCode        String       @unique @map("task_code") @db.VarChar(32)
+  title           String       @db.VarChar(200)
+  description     String?      @db.Text
+  projectId       Int?         @map("project_id")
+  assignedToId    Int?         @map("assigned_to_id")
+  createdById     Int          @map("created_by_id")
+  priority        TaskPriority @default(MEDIUM)
+  startDate       DateTime?    @map("start_date") @db.Date
+  dueDate         DateTime?    @map("due_date") @db.Date
+  status          TaskStatus   @default(TODO)
+  completionDate  DateTime?    @map("completion_date")
+  createdAt       DateTime     @default(now()) @map("created_at")
+  updatedAt       DateTime     @updatedAt @map("updated_at")
+
+  project         Project?     @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  assignedTo      User?        @relation("AssignedTasks", fields: [assignedToId], references: [id], onDelete: SetNull)
+  createdBy       User         @relation("CreatedTasks", fields: [createdById], references: [id])
+
+  @@index([projectId])
+  @@index([assignedToId])
+  @@index([status])
+  @@index([dueDate])
+  @@map("tasks")
+}
+
+model Document {
+  id             Int              @id @default(autoincrement())
+  documentCode   String           @unique @map("document_code") @db.VarChar(32)
+  title          String           @db.VarChar(200)
+  category       DocumentCategory
+  clientId       Int?             @map("client_id")
+  projectId      Int?             @map("project_id")
+  originalName   String           @map("original_name") @db.VarChar(255)
+  storageKey     String           @unique @map("storage_key") @db.VarChar(255)
+  mimeType       String           @map("mime_type") @db.VarChar(120)
+  sizeBytes      Int              @map("size_bytes")
+  notes          String?          @db.Text
+  uploadedById   Int              @map("uploaded_by_id")
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+
+  client         Client?          @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  project        Project?         @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  uploadedBy     User             @relation("UploadedDocuments", fields: [uploadedById], references: [id])
+  amcContracts   AmcContract[]    @relation("AmcContractDocument")
+  expenses       Expense[]        @relation("ExpenseReceiptDocument")
+
+  @@index([category])
+  @@index([clientId])
+  @@index([projectId])
+  @@map("documents")
+}
+
+model Portfolio {
+  id                  Int      @id @default(autoincrement())
+  slug                String   @unique @db.VarChar(120)
+  clientId            Int?     @map("client_id")
+  projectId           Int?     @map("project_id")
+  clientName          String   @map("client_name") @db.VarChar(160)
+  clientLogoUrl       String?  @map("client_logo_url") @db.VarChar(255)
+  industry            String?  @db.VarChar(100)
+  projectTitle        String   @map("project_title") @db.VarChar(200)
+  serviceProvided     String   @map("service_provided") @db.VarChar(160)
+  stackJson           Json?    @map("stack_json")
+  scopeJson           Json?    @map("scope_json")
+  description         String   @db.Text
+  completionMonth     Int?     @map("completion_month")
+  completionYear      Int      @map("completion_year")
+  projectUrl          String?  @map("project_url") @db.VarChar(255)
+  displayImageUrl     String?  @map("display_image_url") @db.VarChar(255)
+  showOnPublicWebsite Boolean  @default(false) @map("show_on_public_website")
+  displayOrder        Int      @default(0) @map("display_order")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  client              Client?  @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  project             Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  @@index([showOnPublicWebsite, displayOrder])
+  @@map("portfolio")
+}
+
+model ActivityLog {
+  id         Int      @id @default(autoincrement())
+  userId     Int?     @map("user_id")
+  action     String   @db.VarChar(80)
+  entityType String   @map("entity_type") @db.VarChar(60)
+  entityId   String?  @map("entity_id") @db.VarChar(60)
+  summary    String   @db.VarChar(255)
+  beforeData Json?    @map("before_data")
+  afterData  Json?    @map("after_data")
+  ipAddress  String?  @map("ip_address") @db.VarChar(64)
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("activity_logs")
+}
+
+model Notification {
+  id          Int              @id @default(autoincrement())
+  userId      Int              @map("user_id")
+  type        NotificationType
+  title       String           @db.VarChar(160)
+  message     String           @db.Text
+  entityType  String?          @map("entity_type") @db.VarChar(60)
+  entityId    String?          @map("entity_id") @db.VarChar(60)
+  dedupeKey   String?          @unique @map("dedupe_key") @db.VarChar(160)
+  isRead      Boolean          @default(false) @map("is_read")
+  readAt      DateTime?        @map("read_at")
+  createdAt   DateTime         @default(now()) @map("created_at")
+
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+  @@index([createdAt])
+  @@map("notifications")
+}
+
+model CompanySetting {
+  id               Int      @id @default(1)
+  companyName      String   @default("Vision Breath Solutions Pvt. Ltd.") @map("company_name") @db.VarChar(160)
+  addressLine1     String   @default("Pathuru Cross Road, Kunchanapalli") @map("address_line1") @db.VarChar(200)
+  addressLine2     String   @default("Vijayawada, Andhra Pradesh, India") @map("address_line2") @db.VarChar(200)
+  email            String   @default("contact@visionbreathsolutions.com") @db.VarChar(160)
+  phone            String   @default("+91 9963416422") @db.VarChar(32)
+  website          String   @default("https://visionbreathsolutions.com") @db.VarChar(160)
+  gstRegistered    Boolean  @default(false) @map("gst_registered")
+  gstin            String?  @db.VarChar(32)
+  pan              String?  @db.VarChar(32)
+  cin              String?  @db.VarChar(40)
+  defaultTaxLabel  String   @default("GST") @map("default_tax_label") @db.VarChar(60)
+  defaultTaxRate   Decimal  @default(18.00) @map("default_tax_rate") @db.Decimal(5, 2)
+  invoicePrefix    String   @default("VBS-INV") @map("invoice_prefix") @db.VarChar(20)
+  defaultPayTerms  String   @default("Payment due within 15 days from invoice date.") @map("default_pay_terms") @db.Text
+  bankDetails      String?  @map("bank_details") @db.Text
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@map("company_settings")
+}
