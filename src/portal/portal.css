@@ -1,0 +1,340 @@
+/* Portal-scoped styles — never leaks into the public marketing site */
+.portal-root {
+  background-color: #0b0b10;
+  color: #d4d4d8;
+  min-height: 100vh;
+  overflow-x: clip;
+  color-scheme: dark;
+}
+
+.portal-root *,
+.portal-root *::before,
+.portal-root *::after {
+  box-sizing: border-box;
+}
+
+.portal-root .tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.portal-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid #27272a;
+  border-radius: 9px;
+  background-color: rgba(24, 24, 27, 0.72);
+}
+
+.portal-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.875rem;
+}
+
+.portal-table thead th {
+  padding: 0.75rem 1rem;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #a1a1aa;
+  border-bottom: 1px solid #27272a;
+  background-color: rgba(10, 10, 11, 0.55);
+  white-space: nowrap;
+}
+
+.portal-table tbody td {
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid #27272a;
+  color: #e4e4e7;
+  vertical-align: middle;
+}
+
+.portal-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.portal-table tbody tr:hover td {
+  background-color: rgba(39, 39, 42, 0.38);
+}
+
+.portal-card {
+  background-color: rgba(24, 24, 27, 0.72);
+  border: 1px solid #27272a;
+  border-radius: 9px;
+}
+
+.portal-input {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  border-radius: 7px;
+  border: 1px solid #3f3f46;
+  background-color: #0a0a0b;
+  padding: 0.5625rem 0.75rem;
+  font-size: 0.875rem;
+  color: #ffffff;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+select.portal-input {
+  text-overflow: ellipsis;
+}
+
+.portal-input:focus {
+  border-color: #818cf8;
+  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.22);
+}
+
+.portal-input::placeholder {
+  color: #71717a;
+}
+
+.portal-label {
+  display: block;
+  margin-bottom: 0.375rem;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.6875rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #a1a1aa;
+}
+
+/* High-contrast button rules in both dark & light themes */
+.portal-root .btn-accent,
+.portal-root .btn-primary {
+  color: #ffffff !important;
+}
+
+.portal-root .btn-outline {
+  color: #e4e4e7;
+  border-color: #52525b;
+  background-color: rgba(24, 24, 27, 0.7);
+}
+
+.portal-root .btn-outline:hover {
+  color: #ffffff;
+  border-color: #71717a;
+  background-color: #27272a;
+}
+
+.portal-root .btn-ghost {
+  color: #d4d4d8;
+}
+
+.portal-root .btn-ghost:hover {
+  color: #ffffff;
+  background-color: #27272a;
+}
+
+@media (max-width: 639px) {
+  .portal-root .btn {
+    min-height: 40px;
+  }
+
+  .portal-table thead th,
+  .portal-table tbody td {
+    padding: 0.625rem 0.75rem;
+  }
+}
+
+/* Portal Light Mode (scoped strictly to .portal-root[data-portal-theme="light"]) */
+.portal-root[data-portal-theme="light"] {
+  background-color: #f4f5f7;
+  color: #18181b;
+  color-scheme: light;
+}
+
+.portal-root[data-portal-theme="light"] aside,
+.portal-root[data-portal-theme="light"] header {
+  background-color: #ffffff;
+  border-color: #e4e4e7;
+  color: #18181b;
+}
+
+.portal-root[data-portal-theme="light"] .portal-card,
+.portal-root[data-portal-theme="light"] .portal-table-wrap {
+  background-color: #ffffff;
+  border-color: #e4e4e7;
+}
+
+.portal-root[data-portal-theme="light"] .portal-table thead th {
+  background-color: #f8fafc;
+  color: #52525b;
+  border-bottom-color: #e4e4e7;
+}
+
+.portal-root[data-portal-theme="light"] .portal-table tbody td {
+  color: #18181b;
+  border-bottom-color: #f1f5f9;
+}
+
+.portal-root[data-portal-theme="light"] .portal-table tbody tr:hover td {
+  background-color: #f8fafc;
+}
+
+.portal-root[data-portal-theme="light"] .portal-input {
+  background-color: #ffffff;
+  border-color: #d4d4d8;
+  color: #18181b;
+}
+
+.portal-root[data-portal-theme="light"] .portal-label {
+  color: #52525b;
+}
+
+.portal-root[data-portal-theme="light"] .text-white {
+  color: #111827;
+}
+
+.portal-root[data-portal-theme="light"] .text-ink-100 {
+  color: #18181b;
+}
+
+.portal-root[data-portal-theme="light"] .text-ink-200,
+.portal-root[data-portal-theme="light"] .text-ink-300,
+.portal-root[data-portal-theme="light"] .text-ink-400,
+.portal-root[data-portal-theme="light"] .text-ink-500 {
+  color: #3f3f46;
+}
+
+.portal-root[data-portal-theme="light"] .text-brand-200,
+.portal-root[data-portal-theme="light"] .text-brand-300,
+.portal-root[data-portal-theme="light"] .text-brand-400 {
+  color: #4338ca;
+}
+
+.portal-root[data-portal-theme="light"] .text-emerald-300 {
+  color: #047857;
+}
+
+.portal-root[data-portal-theme="light"] .text-amber-200,
+.portal-root[data-portal-theme="light"] .text-amber-300 {
+  color: #b45309;
+}
+
+.portal-root[data-portal-theme="light"] .text-red-300,
+.portal-root[data-portal-theme="light"] .text-red-400 {
+  color: #b91c1c;
+}
+
+.portal-root[data-portal-theme="light"] .text-sky-300 {
+  color: #0369a1;
+}
+
+.portal-root[data-portal-theme="light"] .text-violet-300 {
+  color: #6d28d9;
+}
+
+.portal-root[data-portal-theme="light"] .btn-outline {
+  background-color: #ffffff;
+  border-color: #d4d4d8;
+  color: #18181b;
+}
+
+.portal-root[data-portal-theme="light"] .btn-outline:hover {
+  background-color: #f4f4f5;
+  border-color: #a1a1aa;
+  color: #09090b;
+}
+
+.portal-root[data-portal-theme="light"] .btn-ghost {
+  color: #3f3f46;
+}
+
+.portal-root[data-portal-theme="light"] .btn-ghost:hover {
+  background-color: #f4f4f5;
+  color: #09090b;
+}
+
+.portal-root[data-portal-theme="light"] .bg-red-600 {
+  color: #ffffff;
+}
+
+.portal-root[data-portal-theme="light"] button.border-ink-700 {
+  color: #27272a;
+  background-color: #ffffff;
+  border-color: #d4d4d8;
+}
+
+.portal-root[data-portal-theme="light"] button.border-ink-700:hover {
+  color: #09090b;
+  background-color: #f4f4f5;
+  border-color: #a1a1aa;
+}
+
+.portal-root[data-portal-theme="light"] .portal-card .font-medium.text-white,
+.portal-root[data-portal-theme="light"] .portal-table .font-medium.text-white {
+  color: #111827;
+}
+
+.portal-root[data-portal-theme="light"] .bg-ink-950,
+.portal-root[data-portal-theme="light"] .bg-ink-950\/70,
+.portal-root[data-portal-theme="light"] .bg-ink-950\/60,
+.portal-root[data-portal-theme="light"] .bg-ink-950\/30,
+.portal-root[data-portal-theme="light"] .bg-ink-900,
+.portal-root[data-portal-theme="light"] .bg-ink-900\/90,
+.portal-root[data-portal-theme="light"] .bg-ink-900\/80,
+.portal-root[data-portal-theme="light"] .bg-ink-900\/60,
+.portal-root[data-portal-theme="light"] .bg-ink-900\/50 {
+  background-color: #ffffff;
+}
+
+.portal-root[data-portal-theme="light"] .bg-ink-800\/70,
+.portal-root[data-portal-theme="light"] .bg-ink-800 {
+  background-color: #f4f4f5;
+}
+
+.portal-root[data-portal-theme="light"] .border-ink-800,
+.portal-root[data-portal-theme="light"] .border-ink-800\/70,
+.portal-root[data-portal-theme="light"] .border-ink-800\/40,
+.portal-root[data-portal-theme="light"] .border-ink-700\/80,
+.portal-root[data-portal-theme="light"] .border-ink-700 {
+  border-color: #e4e4e7;
+}
+
+.portal-root[data-portal-theme="light"] .bg-black\/25 {
+  background-color: rgba(244, 244, 245, 0.9);
+}
+
+/* Keep active video/audio meeting room cinema-dark even in portal light mode */
+.portal-root .vbs-meeting-room {
+  background-color: #0a0a0b !important;
+  color: #ffffff !important;
+}
+.portal-root .vbs-meeting-room .bg-ink-950 { background-color: #0a0a0b !important; }
+.portal-root .vbs-meeting-room .bg-ink-900,
+.portal-root .vbs-meeting-room .bg-ink-900\/90,
+.portal-root .vbs-meeting-room .bg-ink-900\/60 { background-color: #18181b !important; }
+.portal-root .vbs-meeting-room .border-ink-800 { border-color: #27272a !important; }
+.portal-root .vbs-meeting-room .text-white { color: #ffffff !important; }
+.portal-root .vbs-meeting-room .text-ink-100,
+.portal-root .vbs-meeting-room .text-ink-200 { color: #e4e4e7 !important; }
+.portal-root .vbs-meeting-room .text-ink-300,
+.portal-root .vbs-meeting-room .text-ink-400 { color: #a1a1aa !important; }
+
+.portal-root[data-portal-theme="light"] aside nav a:not([aria-current="page"]):hover {
+  background-color: #3f3f46;
+  border-color: #52525b;
+  color: #ffffff;
+}
+
+.portal-root .portal-public-site-btn,
+.portal-root[data-portal-theme="light"] .portal-public-site-btn {
+  background-color: #18181b;
+  border-color: #3f3f46;
+  color: #ffffff !important;
+}
+
+.portal-root .portal-public-site-btn:hover,
+.portal-root[data-portal-theme="light"] .portal-public-site-btn:hover {
+  background-color: #27272a;
+  border-color: #52525b;
+  color: #ffffff !important;
+}
